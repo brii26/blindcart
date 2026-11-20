@@ -1,0 +1,26 @@
+# Spek & konteks pribadi (jangan ikut dikumpulkan)
+context.md
+spek.md
+Tugas4-IF4020-2026.pdf
+Tugas4-IF4020-2026.md
+
+# Kunci & data runtime (jangan pernah commit secret key)
+*.key
+!test/fixtures/**/*.key
+keys/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Build
+/bin/
+/dist/
+web/node_modules/
+web/dist/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+.claude/
