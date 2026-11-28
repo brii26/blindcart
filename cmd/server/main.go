@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/brii26/blindcart/internal/catalog"
 	"github.com/brii26/blindcart/internal/config"
 	"github.com/brii26/blindcart/internal/server"
 	"github.com/brii26/blindcart/internal/store"
@@ -27,7 +26,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if _, err := catalog.Load(cfg.CatalogPath, cfg.DiscountsPath); err != nil {
+	if err := validateStartupData(cfg); err != nil {
 		return err
 	}
 	db, err := store.Open(context.Background(), cfg.DBPath)
