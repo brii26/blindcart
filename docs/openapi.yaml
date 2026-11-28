@@ -9,6 +9,11 @@ info:
 
     Every non 2xx response uses `ErrorResponse`. An account that is not activated returns 404.
     Ciphertext values in the examples are shortened placeholders.
+
+    POST requests require Content-Type application/json. A missing or unsupported
+    Content-Type returns 400 INVALID_JSON. The request body limit is 64 MiB for
+    Activate and 16 MiB for other JSON requests. Requests that exceed the limit
+    return 413 PAYLOAD_TOO_LARGE.
 servers:
   - url: http://127.0.0.1:8080
     description: Default local server

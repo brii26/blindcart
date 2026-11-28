@@ -14,6 +14,13 @@ make test lint   # run before opening a PR
 
 For GUI work, run `make run-client` and `make dev-web` in separate terminals.
 
+## Server
+
+Set `BLINDCART_SERVER_ADDR` to `0.0.0.0:8080` to listen on all interfaces. The
+request log records the route pattern, method, status, duration, validated user
+ID, and bytes read and written.
+Unmatched URLs are logged without their path or query.
+
 ## Workflow
 
 - One issue, one pull request, one commit.

@@ -60,9 +60,24 @@ func TestMissingVariablesAreNamed(t *testing.T) {
 	if err == nil {
 		t.Fatal("empty environment accepted")
 	}
-	for _, name := range names[:4] {
+	for _, name := range names[1:4] {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("error %q does not name %s", err, name)
 		}
+	}
+}
+
+func TestServerAddress(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("BLINDCART_DB", "test.db")
+	t.Setenv("BLINDCART_CATALOG", "products.json")
+	t.Setenv("BLINDCART_DISCOUNTS", "discounts.json")
+
+	if c, err := LoadServer(); err != nil || c.Addr != "127.0.0.1:8080" {
+		t.Fatalf("server = %+v, %v", c, err)
+	}
+	t.Setenv("BLINDCART_SERVER_ADDR", "0.0.0.0:8080")
+	if c, err := LoadServer(); err != nil || c.Addr != "0.0.0.0:8080" {
+		t.Fatalf("server = %+v, %v", c, err)
 	}
 }

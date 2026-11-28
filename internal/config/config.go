@@ -34,12 +34,14 @@ func LoadEnvFile(path string) error {
 }
 
 func LoadServer() (Server, error) {
-	var c Server
+	c := Server{Addr: os.Getenv("BLINDCART_SERVER_ADDR")}
+	if c.Addr == "" {
+		c.Addr = "127.0.0.1:8080"
+	}
 	err := require(map[string]*string{
-		"BLINDCART_SERVER_ADDR": &c.Addr,
-		"BLINDCART_DB":          &c.DBPath,
-		"BLINDCART_CATALOG":     &c.CatalogPath,
-		"BLINDCART_DISCOUNTS":   &c.DiscountsPath,
+		"BLINDCART_DB":        &c.DBPath,
+		"BLINDCART_CATALOG":   &c.CatalogPath,
+		"BLINDCART_DISCOUNTS": &c.DiscountsPath,
 	})
 	return c, err
 }
