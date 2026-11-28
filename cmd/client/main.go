@@ -4,22 +4,25 @@ package main
 import (
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/brii26/blindcart/internal/client"
+	"github.com/brii26/blindcart/internal/config"
 )
 
 func main() {
-	addr := os.Getenv("BLINDCART_CLIENT_ADDR")
-	if addr == "" {
-		addr = client.DefaultAddr
+	if err := config.LoadEnvFile(config.EnvFile); err != nil {
+		log.Fatal(err)
+	}
+	cfg, err := config.LoadClient()
+	if err != nil {
+		log.Fatal(err)
 	}
 	srv := &http.Server{
-		Addr:              addr,
+		Addr:              cfg.Addr,
 		Handler:           client.NewHandler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("client listening on %s", addr)
+	log.Printf("client listening on %s", cfg.Addr)
 	log.Fatal(srv.ListenAndServe())
 }

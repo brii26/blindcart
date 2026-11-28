@@ -4,7 +4,7 @@ The server stores its data in one SQLite file (driver `modernc.org/sqlite`, no C
 
 | Setting | Value |
 | --- | --- |
-| Path | `BLINDCART_DB`, default `data/blindcart.db` |
+| Path | `BLINDCART_DB` (see `.env.example`) |
 | Pragmas | `journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=5000` |
 | Schema | `internal/store/migrations/` |
 

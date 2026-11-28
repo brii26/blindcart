@@ -7,13 +7,16 @@ web:
 build:
 	go build -o bin/ ./cmd/server ./cmd/client
 
-run-server:
+.env:
+	cp .env.example .env
+
+run-server: | .env
 	go run ./cmd/server
 
-run-client:
+run-client: | .env
 	go run ./cmd/client
 
-dev-web:
+dev-web: | .env
 	cd web && npm run dev
 
 test:
@@ -33,6 +36,8 @@ lint:
 	go vet ./...
 	cd web && npm run lint && npm run format:check
 
-api-docs:
-	@echo "Swagger UI on http://localhost:8000"
-	docker run --rm -p 127.0.0.1:8000:8080 -e SWAGGER_JSON=/docs/openapi.yaml -v "$(CURDIR)/docs:/docs:ro" swaggerapi/swagger-ui
+api-docs: | .env
+	@addr="$${BLINDCART_DOCS_ADDR:-$$(sed -n 's/^BLINDCART_DOCS_ADDR=//p' .env)}"; \
+	test -n "$$addr" || { echo "missing BLINDCART_DOCS_ADDR (see .env.example)"; exit 1; }; \
+	echo "Swagger UI on http://$$addr"; \
+	docker run --rm -p "$$addr:8080" -e SWAGGER_JSON=/docs/openapi.yaml -v "$(CURDIR)/docs:/docs:ro" swaggerapi/swagger-ui

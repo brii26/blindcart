@@ -3,9 +3,6 @@ package server
 
 import "net/http"
 
-// DefaultAddr is the listen address used when none is configured.
-const DefaultAddr = "127.0.0.1:8080"
-
 // NewHandler returns the HTTP handler of the server.
 func NewHandler() http.Handler {
 	mux := http.NewServeMux()
