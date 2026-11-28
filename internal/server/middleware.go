@@ -38,6 +38,9 @@ func requestMiddleware(logger *slog.Logger, next http.Handler) http.Handler {
 		for name, values := range response.header {
 			w.Header()[name] = values
 		}
+		if r.URL.Path == wire.APIPrefix || strings.HasPrefix(r.URL.Path, wire.APIPrefix+"/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
 		w.WriteHeader(response.status)
 		n, _ := w.Write(response.body.Bytes())
 		if r.Method == http.MethodHead {
