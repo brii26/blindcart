@@ -1,0 +1,15 @@
+format_version: 1
+default_profile: P1
+profiles:
+  P1:
+    log_n: 14
+    log_q: [60, 42, 42]
+    log_p: [60]
+    log_default_scale: 36
+    max_abs_value: 8000000
+  P2:
+    log_n: 15
+    log_q: [60, 42, 42, 42]
+    log_p: [60, 60]
+    log_default_scale: 36
+    max_abs_value: 8000000
