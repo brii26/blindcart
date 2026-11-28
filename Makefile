@@ -1,4 +1,4 @@
-.PHONY: web build run-server run-client dev-web test e2e scenarios accuracy bench analyze dist clean fmt lint
+.PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench analyze dist clean fmt lint
 export GOTOOLCHAIN := go1.27.4
 
 web:
@@ -32,3 +32,7 @@ fmt:
 lint:
 	go vet ./...
 	cd web && npm run lint && npm run format:check
+
+api-docs:
+	@echo "Swagger UI on http://localhost:8000"
+	docker run --rm -p 127.0.0.1:8000:8080 -e SWAGGER_JSON=/docs/openapi.yaml -v "$(CURDIR)/docs:/docs:ro" swaggerapi/swagger-ui
