@@ -1,7 +1,9 @@
-// Package server serves the REST API that evaluates ciphertexts.
 package server
 
-import "net/http"
+import (
+	"log/slog"
+	"net/http"
+)
 
 // NewHandler returns the HTTP handler of the server.
 func NewHandler() http.Handler {
@@ -10,5 +12,5 @@ func NewHandler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	return mux
+	return requestMiddleware(slog.Default(), mux)
 }
