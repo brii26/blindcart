@@ -1,0 +1,454 @@
+openapi: 3.1.0
+info:
+  title: blindcart Server API
+  version: 1.0.0
+  description: |
+    REST API of the blindcart server. Sensitive numbers travel only as CKKS ciphertexts,
+    serialized to binary and encoded as standard Base64 inside JSON.
+    The server holds public keys only and never decrypts.
+
+    Every non 2xx response uses `ErrorResponse`. An account that is not activated returns 404.
+    Ciphertext values in the examples are shortened placeholders.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Default local server
+security: []
+paths:
+  /api/v1/activate:
+    post:
+      operationId: activate
+      summary: Activate
+      description: 'Register an account with its public artifacts and an encrypted zero balance. The secret key is never sent.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivateRequest' }
+            example: { format_version: 1, user_id: alice, params: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, public_key: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, relin_key: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivateResponse' }
+              example: { user_id: alice, status: ACTIVE, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+        '400':
+          description: 'INVALID_JSON, INVALID_FIELD, INVALID_BASE64, INVALID_CIPHERTEXT, INVALID_KEY, UNSUPPORTED_PARAMS, UNSUPPORTED_FORMAT_VERSION'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_JSON:
+                  value: { error: { code: INVALID_JSON, message: 'Malformed JSON, unknown or missing field, or wrong type.' } }
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+                INVALID_BASE64:
+                  value: { error: { code: INVALID_BASE64, message: 'A binary field is not valid standard Base64.' } }
+                INVALID_CIPHERTEXT:
+                  value: { error: { code: INVALID_CIPHERTEXT, message: 'A ciphertext cannot be loaded or has the wrong level or scale.' } }
+                INVALID_KEY:
+                  value: { error: { code: INVALID_KEY, message: 'Parameters, public key or relinearization key cannot be loaded or do not match.' } }
+                UNSUPPORTED_PARAMS:
+                  value: { error: { code: UNSUPPORTED_PARAMS, message: 'The parameters are not an allowed profile.' } }
+                UNSUPPORTED_FORMAT_VERSION:
+                  value: { error: { code: UNSUPPORTED_FORMAT_VERSION, message: 'The format version is not supported.' } }
+        '409':
+          description: 'ACCOUNT_EXISTS'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_EXISTS:
+                  value: { error: { code: ACCOUNT_EXISTS, message: 'The user ID is already active.' } }
+        '413':
+          description: 'PAYLOAD_TOO_LARGE'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value: { error: { code: PAYLOAD_TOO_LARGE, message: 'The request body exceeds the limit.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/balance/{user_id}:
+    get:
+      operationId: checkBalance
+      summary: CheckBalance
+      description: 'Return the current balance ciphertext for decryption on the client.'
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UserID' }
+          example: alice
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BalanceResponse' }
+              example: { user_id: alice, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+        '400':
+          description: 'INVALID_FIELD'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+        '404':
+          description: 'ACCOUNT_NOT_FOUND'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value: { error: { code: ACCOUNT_NOT_FOUND, message: 'The account has not been activated.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/topup:
+    post:
+      operationId: topup
+      summary: Topup
+      description: 'Add an encrypted amount to the balance homomorphically.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopupRequest' }
+            example: { user_id: alice, amount: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BalanceResponse' }
+              example: { user_id: alice, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+        '400':
+          description: 'INVALID_JSON, INVALID_FIELD, INVALID_BASE64, INVALID_CIPHERTEXT'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_JSON:
+                  value: { error: { code: INVALID_JSON, message: 'Malformed JSON, unknown or missing field, or wrong type.' } }
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+                INVALID_BASE64:
+                  value: { error: { code: INVALID_BASE64, message: 'A binary field is not valid standard Base64.' } }
+                INVALID_CIPHERTEXT:
+                  value: { error: { code: INVALID_CIPHERTEXT, message: 'A ciphertext cannot be loaded or has the wrong level or scale.' } }
+        '404':
+          description: 'ACCOUNT_NOT_FOUND'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value: { error: { code: ACCOUNT_NOT_FOUND, message: 'The account has not been activated.' } }
+        '413':
+          description: 'PAYLOAD_TOO_LARGE'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value: { error: { code: PAYLOAD_TOO_LARGE, message: 'The request body exceeds the limit.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/transact:
+    post:
+      operationId: transact
+      summary: Transact
+      description: 'Compute the bill (price x quantity x (1 - discount) - fixed) on ciphertext, subtract it from the balance and append a history record. quantity encrypts the quantity in slot 0. metadata encrypts [product_id, quantity, discount_id]. The server does not check that the balance is sufficient.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactRequest' }
+            example: { user_id: alice, product_code: P001, discount_code: COMBO, quantity: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, metadata: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactResponse' }
+              example: { transaction_id: 3f1c2a9e-8d4b-4c77-9a51-0f6e2b7d1c34, bill: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+        '400':
+          description: 'INVALID_JSON, INVALID_FIELD, INVALID_BASE64, INVALID_CIPHERTEXT, UNKNOWN_PRODUCT, UNKNOWN_DISCOUNT'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_JSON:
+                  value: { error: { code: INVALID_JSON, message: 'Malformed JSON, unknown or missing field, or wrong type.' } }
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+                INVALID_BASE64:
+                  value: { error: { code: INVALID_BASE64, message: 'A binary field is not valid standard Base64.' } }
+                INVALID_CIPHERTEXT:
+                  value: { error: { code: INVALID_CIPHERTEXT, message: 'A ciphertext cannot be loaded or has the wrong level or scale.' } }
+                UNKNOWN_PRODUCT:
+                  value: { error: { code: UNKNOWN_PRODUCT, message: 'The product code is not in the catalog.' } }
+                UNKNOWN_DISCOUNT:
+                  value: { error: { code: UNKNOWN_DISCOUNT, message: 'The discount code is unknown or not valid for the product.' } }
+        '404':
+          description: 'ACCOUNT_NOT_FOUND'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value: { error: { code: ACCOUNT_NOT_FOUND, message: 'The account has not been activated.' } }
+        '413':
+          description: 'PAYLOAD_TOO_LARGE'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value: { error: { code: PAYLOAD_TOO_LARGE, message: 'The request body exceeds the limit.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/transactions/{user_id}:
+    get:
+      operationId: getTransact
+      summary: GetTransact
+      description: 'Return the transaction history, oldest first.'
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UserID' }
+          example: alice
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionsResponse' }
+              example: { user_id: alice, transactions: [{ transaction_id: 3f1c2a9e-8d4b-4c77-9a51-0f6e2b7d1c34, created_at: '2026-11-28T10:00:00Z', metadata: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, bill: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }] }
+        '400':
+          description: 'INVALID_FIELD'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+        '404':
+          description: 'ACCOUNT_NOT_FOUND'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value: { error: { code: ACCOUNT_NOT_FOUND, message: 'The account has not been activated.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/catalog:
+    get:
+      operationId: getCatalog
+      summary: Catalog
+      description: 'Return the public product catalog and discount rules.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogResponse' }
+              example: { products: [{ id: 1, code: P001, name: Kopi Arabica 250g, price: 12500 }], discounts: [{ id: 3, code: COMBO, name: Diskon 10% + potongan 500, percent: 0.1, fixed: 500 }] }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /healthz:
+    get:
+      operationId: health
+      summary: Health
+      description: 'Liveness check.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+              example: { status: ok }
+components:
+  schemas:
+    UserID:
+      type: string
+      pattern: '^[a-z0-9_]{3,32}$'
+      description: Public account identifier.
+    KeyMaterial:
+      type: string
+      contentEncoding: base64
+      minLength: 1
+      description: Standard Base64 (RFC 4648, with padding) of the library binary serialization.
+    Ciphertext:
+      type: string
+      contentEncoding: base64
+      minLength: 1
+      description: Standard Base64 (RFC 4648, with padding) of a serialized CKKS ciphertext.
+    ActivateRequest:
+      type: object
+      additionalProperties: false
+      required: [format_version, user_id, params, public_key, relin_key, balance]
+      properties:
+        format_version: { type: integer, const: 1, description: Serialization format version. }
+        user_id: { $ref: '#/components/schemas/UserID' }
+        params: { $ref: '#/components/schemas/KeyMaterial' }
+        public_key: { $ref: '#/components/schemas/KeyMaterial' }
+        relin_key: { $ref: '#/components/schemas/KeyMaterial' }
+        balance: { $ref: '#/components/schemas/Ciphertext' }
+    ActivateResponse:
+      type: object
+      additionalProperties: false
+      required: [user_id, status, balance]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        status: { type: string, const: ACTIVE }
+        balance: { $ref: '#/components/schemas/Ciphertext' }
+    BalanceResponse:
+      type: object
+      additionalProperties: false
+      required: [user_id, balance]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        balance: { $ref: '#/components/schemas/Ciphertext' }
+    TopupRequest:
+      type: object
+      additionalProperties: false
+      required: [user_id, amount]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        amount: { $ref: '#/components/schemas/Ciphertext' }
+    TransactRequest:
+      type: object
+      additionalProperties: false
+      required: [user_id, product_code, discount_code, quantity, metadata]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        product_code: { type: string, description: Product code from the catalog. }
+        discount_code: { type: string, description: Discount code from the catalog. Empty string means no discount. }
+        quantity: { $ref: '#/components/schemas/Ciphertext' }
+        metadata: { $ref: '#/components/schemas/Ciphertext' }
+    TransactResponse:
+      type: object
+      additionalProperties: false
+      required: [transaction_id, bill, balance]
+      properties:
+        transaction_id: { type: string, format: uuid }
+        bill: { $ref: '#/components/schemas/Ciphertext' }
+        balance: { $ref: '#/components/schemas/Ciphertext' }
+    Transaction:
+      type: object
+      additionalProperties: false
+      required: [transaction_id, created_at, metadata, bill]
+      properties:
+        transaction_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        metadata: { $ref: '#/components/schemas/Ciphertext' }
+        bill: { $ref: '#/components/schemas/Ciphertext' }
+    TransactionsResponse:
+      type: object
+      additionalProperties: false
+      required: [user_id, transactions]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        transactions: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, price]
+      properties:
+        id: { type: integer, minimum: 1 }
+        code: { type: string }
+        name: { type: string }
+        price: { type: number, exclusiveMinimum: 0 }
+    Discount:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, percent, fixed]
+      properties:
+        id: { type: integer, minimum: 0 }
+        code: { type: string }
+        name: { type: string }
+        percent: { type: number, minimum: 0, maximum: 1 }
+        fixed: { type: number, minimum: 0 }
+    CatalogResponse:
+      type: object
+      additionalProperties: false
+      required: [products, discounts]
+      properties:
+        products: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        discounts: { type: array, items: { $ref: '#/components/schemas/Discount' } }
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, const: ok }
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_JSON
+        - INVALID_FIELD
+        - INVALID_BASE64
+        - INVALID_CIPHERTEXT
+        - INVALID_KEY
+        - UNSUPPORTED_PARAMS
+        - UNSUPPORTED_FORMAT_VERSION
+        - UNKNOWN_PRODUCT
+        - UNKNOWN_DISCOUNT
+        - ACCOUNT_NOT_FOUND
+        - ACCOUNT_EXISTS
+        - PAYLOAD_TOO_LARGE
+        - INTERNAL
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        message: { type: string }
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { $ref: '#/components/schemas/ErrorBody' }
