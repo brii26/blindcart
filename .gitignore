@@ -1,7 +1,7 @@
 # Kunci & data runtime (jangan pernah commit secret key)
 *.key
 !test/fixtures/**/*.key
-keys/
+/keys/
 *.db
 *.db-journal
 *.db-wal
