@@ -23,3 +23,6 @@ web/dist/
 .vscode/
 .DS_Store
 .claude/
+
+# Generated scenario reports
+/results/scenarios/

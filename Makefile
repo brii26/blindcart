@@ -22,7 +22,10 @@ dev-web: | .env
 test:
 	go test ./...
 
-e2e scenarios accuracy bench analyze dist:
+e2e scenarios:
+	go test -count=1 -tags e2e ./test/e2e/...
+
+accuracy bench analyze dist:
 	@echo "TODO: $@ is not implemented yet"
 
 clean:
