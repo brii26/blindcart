@@ -17,5 +17,6 @@ func NewHandler(accounts store.Store, crypto Crypto) http.Handler {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	mux.HandleFunc("POST "+wire.APIPrefix+"/activate", activate(accounts, crypto))
+	mux.HandleFunc("POST "+wire.APIPrefix+"/topup", topup(accounts, crypto))
 	return requestMiddleware(slog.Default(), mux)
 }
