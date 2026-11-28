@@ -10,20 +10,20 @@ import (
 	"github.com/brii26/blindcart/internal/config"
 )
 
-func validateStartupData(cfg config.Server) error {
+func loadStartupCatalog(cfg config.Server) (*catalog.Catalog, error) {
 	profiles, selected, err := config.LoadConfiguredProfiles()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	products, err := catalog.Load(cfg.CatalogPath, cfg.DiscountsPath)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, name := range slices.Sorted(maps.Keys(profiles)) {
 		if err := products.CheckLimit(profiles[name].MaxAbsValue); err != nil {
-			return fmt.Errorf("CKKS profile %s: %w", name, err)
+			return nil, fmt.Errorf("CKKS profile %s: %w", name, err)
 		}
 	}
 	log.Printf("default CKKS profile: %s", selected)
-	return nil
+	return products, nil
 }

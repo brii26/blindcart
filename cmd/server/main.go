@@ -35,7 +35,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := validateStartupData(cfg); err != nil {
+	products, err := loadStartupCatalog(cfg)
+	if err != nil {
 		return err
 	}
 	db, err := store.Open(ctx, cfg.DBPath)
@@ -50,7 +51,7 @@ func run() error {
 	}
 	// Activation is disabled until a production CKKS adapter is configured.
 	srv := &http.Server{
-		Handler:           server.NewHandler(db, nil),
+		Handler:           server.NewHandlerWithCatalog(db, nil, products),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("server listening on %s", listener.Addr())
