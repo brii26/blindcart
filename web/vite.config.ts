@@ -1,11 +1,29 @@
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      '/local': 'http://127.0.0.1:8081',
+export default defineConfig(({ command, mode }) => {
+  const plugins = [react()]
+  if (command === 'build') return { plugins }
+
+  const env = loadEnv(
+    mode,
+    fileURLToPath(new URL('..', import.meta.url)),
+    'BLINDCART_',
+  )
+  const required = (name: string) => {
+    const value = env[name]
+    if (!value) throw new Error(`missing ${name} (copy .env.example to .env)`)
+    return value
+  }
+
+  return {
+    plugins,
+    server: {
+      port: Number(required('BLINDCART_WEB_PORT')),
+      proxy: {
+        '/local': `http://${required('BLINDCART_CLIENT_ADDR')}`,
+      },
     },
-  },
+  }
 })

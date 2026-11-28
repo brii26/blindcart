@@ -17,7 +17,7 @@ const (
 
 func loadRepo(t *testing.T) *Catalog {
 	t.Helper()
-	c, err := Load("../../"+DefaultProductsPath, "../../"+DefaultDiscountsPath)
+	c, err := Load("../../data/catalog.json", "../../data/discounts.json")
 	if err != nil {
 		t.Fatal(err)
 	}

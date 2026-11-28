@@ -15,11 +15,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const (
-	DefaultPath = "data/blindcart.db"
-	pathEnv     = "BLINDCART_DB"
-	timeLayout  = "2006-01-02T15:04:05.000000000Z07:00"
-)
+const timeLayout = "2006-01-02T15:04:05.000000000Z07:00"
 
 type SQLite struct {
 	db    *sql.DB
@@ -27,13 +23,6 @@ type SQLite struct {
 }
 
 var _ Store = (*SQLite)(nil)
-
-func PathFromEnv() string {
-	if p := os.Getenv(pathEnv); p != "" {
-		return p
-	}
-	return DefaultPath
-}
 
 func Open(ctx context.Context, path string) (*SQLite, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {

@@ -1,2 +1,2 @@
-// Package config loads CKKS profiles and environment settings.
+// Package config loads settings from the environment.
 package config

@@ -7,6 +7,11 @@
 *.db-wal
 *.db-shm
 
+# Local settings
+.env
+.env.*
+!.env.example
+
 # Build
 /bin/
 /dist/

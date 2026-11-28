@@ -12,11 +12,7 @@ import (
 	"github.com/brii26/blindcart/internal/wire"
 )
 
-const (
-	DefaultProductsPath  = "data/catalog.json"
-	DefaultDiscountsPath = "data/discounts.json"
-	NoDiscountID         = 0
-)
+const NoDiscountID = 0
 
 var (
 	ErrUnknownProduct        = errors.New("catalog: unknown product")
