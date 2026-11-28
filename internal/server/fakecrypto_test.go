@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/binary"
 	"math"
+	"strings"
 
 	"github.com/brii26/blindcart/internal/catalog"
 )
@@ -23,16 +24,17 @@ func fakeValue(data []byte) (float64, error) {
 }
 
 func (fakeCrypto) ValidateActivation(params, pk, rlk, balance []byte) (string, error) {
-	if string(params) != "test-profile" {
+	profile := string(params)
+	if profile != "P1" && profile != "P2" {
 		return "", ErrUnsupportedParams
 	}
-	if len(pk) == 0 || len(rlk) == 0 {
+	if !strings.HasPrefix(string(pk), profile+":public:") || !strings.HasPrefix(string(rlk), profile+":relin:") {
 		return "", ErrInvalidKey
 	}
 	if _, err := fakeValue(balance); err != nil {
 		return "", err
 	}
-	return "test-profile", nil
+	return profile, nil
 }
 
 func (fakeCrypto) Topup(_ AccountKeys, balance, amount []byte) ([]byte, error) {

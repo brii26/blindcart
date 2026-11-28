@@ -48,8 +48,9 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	// Activation is disabled until a production CKKS adapter is configured.
 	srv := &http.Server{
-		Handler:           server.NewHandler(),
+		Handler:           server.NewHandler(db, nil),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("server listening on %s", listener.Addr())
