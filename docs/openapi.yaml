@@ -183,7 +183,7 @@ paths:
     post:
       operationId: transact
       summary: Transact
-      description: 'Compute the bill (price x quantity x (1 - discount) - fixed) on ciphertext, subtract it from the balance and append a history record. quantity encrypts the quantity in slot 0. metadata encrypts [product_id, quantity, discount_id]. The server does not check that the balance is sufficient.'
+      description: 'Compute the bill (price x quantity x (1 - discount) - fixed) on ciphertext, subtract it from the balance and append a history record. quantity encrypts the quantity in slot 0. metadata encrypts [product_id, quantity, discount_id]. The server does not check that the balance is sufficient or verify that the two ciphertexts encode the same quantity.'
       requestBody:
         required: true
         content:
