@@ -1,0 +1,12 @@
+{
+  "initial_topup": "1000000",
+  "transactions": [
+    { "product_code": "P001", "quantity": 2, "discount_code": "" },
+    { "product_code": "P001", "quantity": 2, "discount_code": "HEMAT10" },
+    { "product_code": "P001", "quantity": 2, "discount_code": "POTONG500" },
+    { "product_code": "P001", "quantity": 2, "discount_code": "COMBO" },
+    { "product_code": "P003", "quantity": 3, "discount_code": "HEMAT10" },
+    { "product_code": "P004", "quantity": 1, "discount_code": "SETENGAH" },
+    { "product_code": "P005", "quantity": 1, "discount_code": "COMBO" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "products": [
+    { "id": 1, "code": "P001", "name": "Kopi Arabica 250g", "price": 12500 },
+    { "id": 2, "code": "P002", "name": "Teh Melati 100g", "price": 8000 },
+    { "id": 3, "code": "P003", "name": "Gula Aren 500g", "price": 23750.5 },
+    { "id": 4, "code": "P004", "name": "Susu UHT 1L", "price": 18900 },
+    { "id": 5, "code": "P005", "name": "Laptop Bekas", "price": 4500000 }
+  ]
+}

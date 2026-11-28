@@ -1,0 +1,9 @@
+{
+  "discounts": [
+    { "id": 0, "code": "", "name": "Tanpa diskon", "percent": 0, "fixed": 0 },
+    { "id": 1, "code": "HEMAT10", "name": "Diskon 10%", "percent": 0.1, "fixed": 0 },
+    { "id": 2, "code": "POTONG500", "name": "Potongan 500", "percent": 0, "fixed": 500 },
+    { "id": 3, "code": "COMBO", "name": "Diskon 10% + potongan 500", "percent": 0.1, "fixed": 500 },
+    { "id": 4, "code": "SETENGAH", "name": "Diskon 50%", "percent": 0.5, "fixed": 0 }
+  ]
+}
