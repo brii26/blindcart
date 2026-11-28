@@ -18,6 +18,7 @@ func NewHandler(accounts store.Store, crypto Crypto) http.Handler {
 func NewHandlerWithCatalog(accounts store.Store, crypto Crypto, products *catalog.Catalog) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+wire.APIPrefix+"/balance/{user_id}", checkBalance(accounts))
+	mux.HandleFunc("GET "+wire.APIPrefix+"/transactions/{user_id}", getTransact(accounts))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
