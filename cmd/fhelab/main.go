@@ -25,15 +25,19 @@ type fixtureAccount struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		log.Fatal("usage: fhelab <gen-fixtures>")
+		log.Fatal("usage: fhelab <gen-fixtures|depth>")
 	}
 	switch os.Args[1] {
 	case "gen-fixtures":
 		if err := runGenFixtures(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+	case "depth":
+		if err := runDepth(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
 	default:
-		log.Fatalf("unknown subcommand %q (expected: gen-fixtures)", os.Args[1])
+		log.Fatalf("unknown subcommand %q (expected: gen-fixtures, depth)", os.Args[1])
 	}
 }
 
