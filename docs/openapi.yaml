@@ -239,6 +239,68 @@ paths:
               examples:
                 INTERNAL:
                   value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
+  /api/v1/bills/batch:
+    post:
+      operationId: batchBills
+      summary: BatchBills
+      description: 'Evaluate n bills (n >= 1) in one SIMD CKKS ciphertext without modifying account balance or history. Array index i in items maps to CKKS slot i in quantities and bills; slots n..MaxSlots-1 are zero-padded. Rejects requests with n > BLINDCART_BATCH_MAX or n > MaxSlots with 400 BATCH_TOO_LARGE.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchBillsRequest' }
+            example: { user_id: alice, items: [{ product_code: P001, discount_code: COMBO }, { product_code: P002, discount_code: '' }], quantities: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BatchBillsResponse' }
+              example: { user_id: alice, n: 2, bills: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
+        '400':
+          description: 'INVALID_JSON, INVALID_FIELD, INVALID_BASE64, INVALID_CIPHERTEXT, UNKNOWN_PRODUCT, UNKNOWN_DISCOUNT, BATCH_TOO_LARGE'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_JSON:
+                  value: { error: { code: INVALID_JSON, message: 'Malformed JSON, unknown or missing field, or wrong type.' } }
+                INVALID_FIELD:
+                  value: { error: { code: INVALID_FIELD, message: 'A field fails its pattern or value rule.' } }
+                INVALID_BASE64:
+                  value: { error: { code: INVALID_BASE64, message: 'A binary field is not valid standard Base64.' } }
+                INVALID_CIPHERTEXT:
+                  value: { error: { code: INVALID_CIPHERTEXT, message: 'A ciphertext cannot be loaded or has the wrong level or scale.' } }
+                UNKNOWN_PRODUCT:
+                  value: { error: { code: UNKNOWN_PRODUCT, message: 'The product code is not in the catalog.' } }
+                UNKNOWN_DISCOUNT:
+                  value: { error: { code: UNKNOWN_DISCOUNT, message: 'The discount code is unknown or not valid for the product.' } }
+                BATCH_TOO_LARGE:
+                  value: { error: { code: BATCH_TOO_LARGE, message: 'The batch exceeds the configured item or slot capacity.' } }
+        '404':
+          description: 'ACCOUNT_NOT_FOUND'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value: { error: { code: ACCOUNT_NOT_FOUND, message: 'The account has not been activated.' } }
+        '413':
+          description: 'PAYLOAD_TOO_LARGE'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value: { error: { code: PAYLOAD_TOO_LARGE, message: 'The request body exceeds the limit.' } }
+        '500':
+          description: 'INTERNAL'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INTERNAL:
+                  value: { error: { code: INTERNAL, message: 'Unexpected server error.' } }
   /api/v1/transactions/{user_id}:
     get:
       operationId: getTransact
@@ -380,6 +442,29 @@ components:
         transaction_id: { type: string, format: uuid }
         bill: { $ref: '#/components/schemas/Ciphertext' }
         balance: { $ref: '#/components/schemas/Ciphertext' }
+    BatchBillItem:
+      type: object
+      additionalProperties: false
+      required: [product_code, discount_code]
+      properties:
+        product_code: { type: string, description: Product code from the catalog. }
+        discount_code: { type: string, description: Discount code from the catalog. Empty string means no discount. }
+    BatchBillsRequest:
+      type: object
+      additionalProperties: false
+      required: [user_id, items, quantities]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/BatchBillItem' } }
+        quantities: { $ref: '#/components/schemas/Ciphertext' }
+    BatchBillsResponse:
+      type: object
+      additionalProperties: false
+      required: [user_id, n, bills]
+      properties:
+        user_id: { $ref: '#/components/schemas/UserID' }
+        n: { type: integer, minimum: 1 }
+        bills: { $ref: '#/components/schemas/Ciphertext' }
     Transaction:
       type: object
       additionalProperties: false
@@ -442,6 +527,7 @@ components:
         - UNKNOWN_DISCOUNT
         - ACCOUNT_NOT_FOUND
         - ACCOUNT_EXISTS
+        - BATCH_TOO_LARGE
         - PAYLOAD_TOO_LARGE
         - INTERNAL
     ErrorBody:

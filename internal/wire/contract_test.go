@@ -45,7 +45,7 @@ func TestDTOsMatchOpenAPI(t *testing.T) {
 	s := loadSpec(t)
 	for _, dto := range []any{
 		ActivateRequest{}, ActivateResponse{}, BalanceResponse{}, TopupRequest{}, TransactRequest{},
-		TransactResponse{}, Transaction{}, TransactionsResponse{}, Product{}, Discount{},
+		TransactResponse{}, BatchBillItem{}, BatchBillsRequest{}, BatchBillsResponse{}, Transaction{}, TransactionsResponse{}, Product{}, Discount{},
 		CatalogResponse{}, HealthResponse{}, ErrorBody{}, ErrorResponse{},
 	} {
 		typ := reflect.TypeOf(dto)
