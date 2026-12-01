@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"log/slog"
 	"net/http"
 
@@ -24,9 +25,17 @@ func NewHandlerWithCatalog(accounts store.Store, crypto Crypto, products *catalo
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	if products != nil {
+		mux.HandleFunc("GET "+wire.APIPrefix+"/catalog", getCatalog(products))
 		mux.HandleFunc("POST "+wire.APIPrefix+"/transact", transact(accounts, crypto, products))
 	}
 	mux.HandleFunc("POST "+wire.APIPrefix+"/activate", activate(accounts, crypto))
 	mux.HandleFunc("POST "+wire.APIPrefix+"/topup", topup(accounts, crypto))
 	return requestMiddleware(slog.Default(), mux)
+}
+
+func getCatalog(products *catalog.Catalog) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(products.Response())
+	}
 }
