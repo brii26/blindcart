@@ -1,11 +1,16 @@
 .PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench analyze dist clean fmt lint
 export GOTOOLCHAIN := go1.27.4
 
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X main.version=$(VERSION)
+
 web:
 	cd web && npm ci && npm run build
+	rm -rf internal/client/webdist/*
+	cp -R web/dist/. internal/client/webdist/
 
 build:
-	go build -o bin/ ./cmd/server ./cmd/client
+	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/ ./cmd/server ./cmd/client
 
 .env:
 	cp .env.example .env
@@ -25,14 +30,17 @@ test:
 e2e scenarios:
 	go test -count=1 -tags e2e ./test/e2e/...
 
-accuracy bench analyze dist:
+accuracy bench analyze:
 	@echo "TODO: $@ is not implemented yet"
 
+dist:
+	go run ./scripts/dist -version "$(VERSION)" -out dist
+
 clean:
-	rm -rf bin dist web/dist
+	rm -rf bin dist web/dist internal/client/webdist/*
 
 fmt:
-	gofmt -w cmd internal
+	gofmt -w cmd internal scripts
 	cd web && npm run format
 
 lint:
