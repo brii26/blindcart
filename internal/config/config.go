@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,7 +27,9 @@ type Server struct {
 }
 
 type Client struct {
-	Addr string
+	Addr      string
+	ServerURL string
+	KeysDir   string
 }
 
 // LoadEnvFile applies the variables in path that are not already set. A missing file is allowed.
@@ -58,9 +61,25 @@ func LoadServer() (Server, error) {
 }
 
 func LoadClient() (Client, error) {
-	var c Client
-	err := require(map[string]*string{"BLINDCART_CLIENT_ADDR": &c.Addr})
-	return c, err
+	c := Client{
+		Addr:      os.Getenv("BLINDCART_CLIENT_ADDR"),
+		ServerURL: os.Getenv("BLINDCART_SERVER_URL"),
+		KeysDir:   os.Getenv("BLINDCART_KEYS_DIR"),
+	}
+	if c.Addr == "" {
+		c.Addr = "127.0.0.1:8081"
+	}
+	if c.ServerURL == "" {
+		c.ServerURL = "http://127.0.0.1:8080"
+	}
+	if c.KeysDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return Client{}, fmt.Errorf("config: resolve home directory for BLINDCART_KEYS_DIR: %w", err)
+		}
+		c.KeysDir = filepath.Join(home, ".blindcart", "keys")
+	}
+	return c, nil
 }
 
 func require(vars map[string]*string) error {
