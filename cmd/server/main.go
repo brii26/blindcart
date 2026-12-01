@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 	"net"
@@ -19,7 +20,15 @@ import (
 	"github.com/brii26/blindcart/internal/store"
 )
 
+var version = "dev"
+
 func main() {
+	showVersion := flag.Bool("version", false, "print version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Printf("blindcart-server %s\n", version)
+		return
+	}
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
@@ -51,7 +60,7 @@ func run() error {
 		return fmt.Errorf("listen: %w", err)
 	}
 	srv := &http.Server{
-		Handler:           server.NewHandlerWithCatalog(db, fhe.NewServerCrypto(profiles), products),
+		Handler:           server.NewHandlerWithBatchMax(db, fhe.NewServerCrypto(profiles), products, cfg.BatchMax),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("server listening on %s", listener.Addr())

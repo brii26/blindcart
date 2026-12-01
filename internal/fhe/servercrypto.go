@@ -140,3 +140,30 @@ func (s *serverCrypto) Transact(k server.AccountKeys, balanceBytes, quantityByte
 	}
 	return billBytes, balBytes, nil
 }
+
+func (s *serverCrypto) BatchBills(k server.AccountKeys, quantitiesBytes []byte, items []server.BillInput) ([]byte, error) {
+	pub, err := s.loadAccountContext(k)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) == 0 {
+		return nil, server.ErrInvalidCiphertext
+	}
+	if len(items) > pub.Params.MaxSlots() {
+		return nil, server.ErrBatchTooLarge
+	}
+	qtyCheck := CTCheck{Degree: 1, CheckLevel: true, Level: pub.Params.MaxLevel(), CheckScale: true, Scale: pub.Params.DefaultScale()}
+	qty, err := UnmarshalCT(pub.Params, quantitiesBytes, qtyCheck)
+	if err != nil {
+		return nil, server.ErrInvalidCiphertext
+	}
+	batchItems := make([]BatchItem, len(items))
+	for i, in := range items {
+		batchItems[i] = BatchItem{Price: in.Price, DiscountFactor: in.DiscountFactor, FixedDiscount: in.FixedDiscount}
+	}
+	bills, _, err := EvalBatchBills(pub, qty, batchItems)
+	if err != nil {
+		return nil, server.ErrInvalidCiphertext
+	}
+	return MarshalCT(bills)
+}

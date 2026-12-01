@@ -18,10 +18,12 @@ type Crypto interface {
 	ValidateActivation(params, pk, rlk, balance []byte) (profile string, err error)
 	Topup(k AccountKeys, balance, amount []byte) (newBalance []byte, err error)
 	Transact(k AccountKeys, balance, quantity, metadata []byte, in BillInput) (bill, newBalance []byte, err error)
+	BatchBills(k AccountKeys, quantities []byte, items []BillInput) (bills []byte, err error)
 }
 
 var (
 	ErrInvalidCiphertext = errors.New("invalid ciphertext")
 	ErrInvalidKey        = errors.New("invalid key")
 	ErrUnsupportedParams = errors.New("unsupported parameters")
+	ErrBatchTooLarge     = errors.New("batch too large")
 )
