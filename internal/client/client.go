@@ -17,6 +17,7 @@ type ServiceConfig struct {
 	Profiles       map[string]config.Profile
 	DefaultProfile string
 	WebFS          fs.FS
+	BatchMax       int
 }
 
 type Service struct {
@@ -26,6 +27,7 @@ type Service struct {
 	profiles       map[string]config.Profile
 	defaultProfile string
 	webFS          fs.FS
+	batchMax       int
 }
 
 // NewService constructs a configured local client service.
@@ -36,6 +38,10 @@ func NewService(cfg ServiceConfig) *Service {
 	if webFS == nil {
 		webFS = EmbeddedWebFS()
 	}
+	batchMax := cfg.BatchMax
+	if batchMax <= 0 {
+		batchMax = config.DefaultBatchMax
+	}
 	return &Service{
 		keysDir:        cfg.KeysDir,
 		server:         cfg.Server,
@@ -43,6 +49,7 @@ func NewService(cfg ServiceConfig) *Service {
 		profiles:       profiles,
 		defaultProfile: cfg.DefaultProfile,
 		webFS:          webFS,
+		batchMax:       batchMax,
 	}
 }
 
@@ -68,6 +75,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /local/accounts/{id}/topup", s.handleTopup)
 	mux.HandleFunc("GET /local/catalog", s.handleCatalog)
 	mux.HandleFunc("POST /local/accounts/{id}/transact", s.handleTransact)
+	mux.HandleFunc("POST /local/accounts/{id}/bills/batch", s.handleBatchBills)
 	mux.HandleFunc("GET /local/accounts/{id}/transactions", s.handleTransactions)
 	mux.HandleFunc("/local/", func(w http.ResponseWriter, _ *http.Request) {
 		writeLocalError(w, http.StatusNotFound, wire.CodeInvalidField, "Unknown local API endpoint.")
