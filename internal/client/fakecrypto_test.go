@@ -222,3 +222,20 @@ func (fakePairCrypto) Transact(k server.AccountKeys, balance, quantity, metadata
 	}
 	return billCT, newBalCT, nil
 }
+
+func (fakePairCrypto) BatchBills(k server.AccountKeys, quantities []byte, items []catalog.BillInput) ([]byte, error) {
+	_, pkTag, err := parseKeyTag(k.PublicKey, "public")
+	if err != nil {
+		return nil, server.ErrInvalidKey
+	}
+	qty, err := decodeFakeCT(quantities)
+	if err != nil || qty.Tag != pkTag || len(qty.Values) < len(items) {
+		return nil, server.ErrInvalidCiphertext
+	}
+	bills := make([]float64, len(items))
+	for i, in := range items {
+		bills[i] = in.Price*qty.Values[i]*in.DiscountFactor - in.FixedDiscount
+	}
+	out, _, err := encodeFakeCT(k.Profile, pkTag, 0, qty.LogScale, bills)
+	return out, err
+}
