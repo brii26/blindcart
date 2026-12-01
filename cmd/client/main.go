@@ -59,7 +59,7 @@ func run() error {
 	svc := client.NewService(client.ServiceConfig{
 		KeysDir:        cfg.KeysDir,
 		Server:         client.NewServerClient(cfg.ServerURL, nil),
-		Crypto:         nil, // Wired when internal/fhe lands.
+		Crypto:         client.NewFHECrypto(profiles),
 		Profiles:       profiles,
 		DefaultProfile: defaultProfile,
 	})
