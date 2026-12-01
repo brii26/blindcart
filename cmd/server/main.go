@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/brii26/blindcart/internal/config"
+	"github.com/brii26/blindcart/internal/fhe"
 	"github.com/brii26/blindcart/internal/server"
 	"github.com/brii26/blindcart/internal/store"
 )
@@ -44,7 +45,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	products, err := loadStartupCatalog(cfg)
+	profiles, products, err := loadStartupCatalog(cfg)
 	if err != nil {
 		return err
 	}
@@ -58,9 +59,8 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
-	// Activation is disabled until a production CKKS adapter is configured.
 	srv := &http.Server{
-		Handler:           server.NewHandlerWithCatalog(db, nil, products),
+		Handler:           server.NewHandlerWithCatalog(db, fhe.NewServerCrypto(profiles), products),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("server listening on %s", listener.Addr())
