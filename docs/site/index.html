@@ -1,149 +1,162 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>blindcart API</title>
+<title>API blindcart</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<h1>blindcart API</h1>
-<p class="lead">An online shop server that computes bills and balances on CKKS encrypted data without decrypting it.</p>
+<h1>API blindcart</h1>
+<p class="lead">Server toko daring yang menghitung tagihan dan saldo langsung pada data terenkripsi CKKS, tanpa dekripsi.</p>
 <nav>
-  <a href="api.html">API reference</a>
-  <a href="#architecture">Architecture</a>
-  <a href="#flows">Flows</a>
-  <a href="#ciphertexts">Ciphertexts</a>
-  <a href="#errors">Errors</a>
-  <a href="#curl">curl examples</a>
+  <a href="api.html">Referensi API</a>
+  <a href="#arsitektur">Arsitektur</a>
+  <a href="#layanan">Layanan</a>
+  <a href="#format">Format data</a>
+  <a href="#error">Kode error</a>
+  <a href="#curl">Contoh curl</a>
 </nav>
 
-<h2 id="architecture">Architecture</h2>
-<pre><code>Browser GUI  --/local/...--&gt;  Client local service  --/api/v1/...--&gt;  Server
-                              user device, loopback                  SQLite
-                              keys, encrypt, decrypt                 evaluates ciphertexts</code></pre>
-<p>The <a href="api.html">API reference</a> has two definitions, selectable at the top right: <strong>Server API</strong> and <strong>Client local API</strong>.</p>
-
-<h3>Trust boundary</h3>
+<h2 id="arsitektur">Arsitektur</h2>
+<pre><code>GUI browser  --/local/...--&gt;  Klien lokal  --/api/v1/...--&gt;  Server
+                              kunci, enkripsi, dekripsi      hitung ciphertext, SQLite</code></pre>
 <div class="table">
 <table>
-<tr><th>Data</th><th>Client</th><th>Server</th></tr>
-<tr><td>Secret key</td><td>Stored</td><td>Never received</td></tr>
-<tr><td>Parameters, public key, relinearization key</td><td>Generated</td><td>Stored</td></tr>
-<tr><td>Balance, top-up amount, quantity, bill, metadata</td><td>Plaintext</td><td>Ciphertext only</td></tr>
-<tr><td>User ID, product code, discount code, catalog, time</td><td>Plaintext</td><td>Plaintext</td></tr>
+<tr><th>Data</th><th>Yang dilihat server</th></tr>
+<tr><td>Secret key</td><td>Tidak pernah dikirim</td></tr>
+<tr><td>Parameter, public key, relinearization key</td><td>Disimpan</td></tr>
+<tr><td>Saldo, nominal topup, jumlah barang, tagihan, metadata</td><td>Ciphertext saja</td></tr>
+<tr><td>User ID, kode produk, kode diskon, katalog, waktu</td><td>Plaintext</td></tr>
 </table>
 </div>
-<p>Limits of this design:</p>
+<p>Keterbatasan:</p>
 <ul>
-  <li>The server cannot check that a balance is sufficient.</li>
-  <li>The server cannot check that <code>quantity</code> and <code>metadata</code> encode the same quantity.</li>
-  <li>CKKS ciphertexts carry no authentication. Format checks reject data that cannot be loaded or has the wrong parameters, level or scale, but a modified or replayed ciphertext that passes them is accepted.</li>
-  <li>The API has no user authentication.</li>
+  <li>Server tidak bisa mengecek kecukupan saldo.</li>
+  <li>Server tidak bisa mengecek apakah <code>quantity</code> dan <code>metadata</code> berisi jumlah yang sama.</li>
+  <li>Ciphertext CKKS tidak diautentikasi: yang diubah atau diputar ulang tetap diterima selama formatnya valid.</li>
+  <li>API tidak punya autentikasi pengguna.</li>
 </ul>
 
-<h2 id="flows">The five services</h2>
+<h2 id="layanan">Lima layanan</h2>
 <div class="table">
 <table>
-<tr><th>Service</th><th>Client sends</th><th>Server does</th><th>Client receives</th></tr>
-<tr><td>Activate</td><td>Parameters, public key, relinearization key, encrypted zero</td><td>Validates and stores the account</td><td>Account status and balance</td></tr>
-<tr><td>CheckBalance</td><td>User ID</td><td>Returns the stored ciphertext</td><td>Balance to decrypt</td></tr>
-<tr><td>Topup</td><td>Encrypted amount</td><td>Balance + amount</td><td>New balance</td></tr>
-<tr><td>Transact</td><td>Product and discount codes, encrypted quantity and metadata</td><td>Bill = price &times; quantity &times; (1 &minus; discount) &minus; fixed, then balance &minus; bill, saved atomically</td><td>Bill and new balance</td></tr>
-<tr><td>GetTransact</td><td>User ID</td><td>Returns the history, oldest first</td><td>Bills and metadata to decrypt</td></tr>
+<tr><th>Layanan</th><th>Klien mengirim</th><th>Server</th><th>Klien menerima</th></tr>
+<tr><td>Activate</td><td>Parameter, public key, relinearization key, saldo nol terenkripsi</td><td>Validasi dan simpan akun</td><td>Status dan saldo</td></tr>
+<tr><td>CheckBalance</td><td>User ID</td><td>Ambil saldo</td><td>Saldo</td></tr>
+<tr><td>Topup</td><td>Nominal terenkripsi</td><td>Saldo + nominal</td><td>Saldo baru</td></tr>
+<tr><td>Transact</td><td>Kode produk dan diskon, jumlah dan metadata terenkripsi</td><td>Tagihan = harga &times; jumlah &times; (1 &minus; diskon) &minus; potongan, lalu kurangi saldo</td><td>Tagihan dan saldo baru</td></tr>
+<tr><td>GetTransact</td><td>User ID</td><td>Ambil riwayat, terlama dulu</td><td>Tagihan dan metadata</td></tr>
 </table>
 </div>
-<p>Metadata is the encrypted vector <code>[product_id, quantity, discount_id]</code>. The client accepts a decrypted ID only within 0.01 of an integer.</p>
-<p>The batch endpoint computes several bills in one ciphertext: item <em>i</em> uses slot <em>i</em>, unused slots are zero, and it changes neither balance nor history.</p>
+<p><strong>Batch:</strong> beberapa tagihan dalam satu ciphertext. Item ke-<em>i</em> memakai slot <em>i</em>, slot sisanya nol. Saldo dan riwayat tidak berubah.</p>
 
-<h2 id="ciphertexts">Keys and ciphertexts</h2>
-<p>Binary fields are the Lattigo v6.2.0 serialization encoded as standard Base64 (RFC 4648, with padding). URL-safe or unpadded text is rejected with <code>INVALID_BASE64</code>. The format version is 1.</p>
-<div class="table">
-<table>
-<tr><th>Profile</th><th>LogN</th><th>LogQ</th><th>LogP</th><th>Scale</th><th>Largest value</th></tr>
-<tr><td>P1 (default)</td><td>14</td><td>60, 42, 42</td><td>60</td><td>2<sup>36</sup></td><td>8,000,000</td></tr>
-<tr><td>P2</td><td>15</td><td>60, 42, 42, 42</td><td>60, 60</td><td>2<sup>36</sup></td><td>8,000,000</td></tr>
-</table>
-</div>
+<h2 id="format">Format data</h2>
 <ul>
-  <li>Activation balance, top-up amount, quantity and metadata must be encrypted at the maximum level with the default scale.</li>
-  <li>The server only accepts parameters that match one of these profiles.</li>
+  <li>Data biner = serialisasi Lattigo v6.2.0 dalam Base64 standar (dengan padding). Versi format: 1.</li>
+  <li><strong>Ciphertext tidak bisa ditulis manual.</strong> Buat lewat klien (API lokal atau GUI).</li>
+  <li>Metadata = vektor terenkripsi <code>[product_id, quantity, discount_id]</code>. ID hasil dekripsi valid jika selisihnya dari bilangan bulat maksimal 0,01.</li>
+  <li>Saldo awal, topup, jumlah, dan metadata harus dienkripsi pada level tertinggi dengan scale default.</li>
+  <li>Batas body: 64 MiB untuk Activate, 16 MiB untuk lainnya. POST memakai <code>Content-Type: application/json</code>.</li>
 </ul>
-<p><strong>Ciphertexts cannot be written by hand.</strong> They are produced by the client, which holds the keys: use the client local API or the GUI.</p>
-<p>Request body limits on the server: 64 MiB for Activate, 16 MiB for other requests. POST requests need <code>Content-Type: application/json</code>.</p>
-
-<h2 id="errors">Error codes</h2>
-<p>Every error has the body <code>{"error":{"code":"...","message":"..."}}</code>.</p>
 <div class="table">
-<table id="error-codes">
-<tr><th>Code</th><th>Status</th><th>Meaning</th></tr>
-<tr><td><code>INVALID_JSON</code></td><td>400</td><td>Malformed JSON, unknown or missing field, wrong type or content type</td></tr>
-<tr><td><code>INVALID_FIELD</code></td><td>400</td><td>A field fails its pattern or value rule</td></tr>
-<tr><td><code>INVALID_BASE64</code></td><td>400</td><td>Not standard Base64</td></tr>
-<tr><td><code>INVALID_CIPHERTEXT</code></td><td>400</td><td>Cannot be loaded, or wrong level or scale</td></tr>
-<tr><td><code>INVALID_KEY</code></td><td>400</td><td>Keys cannot be loaded or do not match</td></tr>
-<tr><td><code>UNSUPPORTED_PARAMS</code></td><td>400</td><td>Parameters are not an allowed profile</td></tr>
-<tr><td><code>UNSUPPORTED_FORMAT_VERSION</code></td><td>400</td><td>Unknown format version</td></tr>
-<tr><td><code>UNKNOWN_PRODUCT</code></td><td>400</td><td>Product code is not in the catalog</td></tr>
-<tr><td><code>UNKNOWN_DISCOUNT</code></td><td>400</td><td>Discount code is unknown or does not apply</td></tr>
-<tr><td><code>BATCH_TOO_LARGE</code></td><td>400</td><td>Batch exceeds the configured or slot capacity</td></tr>
-<tr><td><code>ACCOUNT_NOT_FOUND</code></td><td>404</td><td>Account is not activated</td></tr>
-<tr><td><code>ACCOUNT_EXISTS</code></td><td>409</td><td>User ID is already active</td></tr>
-<tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>413</td><td>Body exceeds the limit</td></tr>
-<tr><td><code>INTERNAL</code></td><td>500</td><td>Unexpected error. The client local API uses 502 with this code when the server is unreachable</td></tr>
+<table>
+<tr><th>Profil</th><th>LogN</th><th>LogQ</th><th>LogP</th><th>Scale</th><th>Nilai maksimum</th></tr>
+<tr><td>P1 (default)</td><td>14</td><td>60, 42, 42</td><td>60</td><td>2<sup>36</sup></td><td>8.000.000</td></tr>
+<tr><td>P2</td><td>15</td><td>60, 42, 42, 42</td><td>60, 60</td><td>2<sup>36</sup></td><td>8.000.000</td></tr>
 </table>
 </div>
 
-<h2 id="curl">curl examples</h2>
-<p>Both services run locally, so run them first (<code>make run-server</code> and <code>make run-client</code>).</p>
+<h2 id="error">Kode error</h2>
+<p>Format: <code>{"error":{"code":"...","message":"..."}}</code></p>
+<div class="table">
+<table>
+<tr><th>Kode</th><th>Status</th><th>Arti</th></tr>
+<tr><td><code>INVALID_JSON</code></td><td>400</td><td>JSON rusak, field kurang atau tidak dikenal, tipe atau content type salah</td></tr>
+<tr><td><code>INVALID_FIELD</code></td><td>400</td><td>Nilai field melanggar aturan</td></tr>
+<tr><td><code>INVALID_BASE64</code></td><td>400</td><td>Bukan Base64 standar</td></tr>
+<tr><td><code>INVALID_CIPHERTEXT</code></td><td>400</td><td>Ciphertext gagal dimuat, atau level atau scale salah</td></tr>
+<tr><td><code>INVALID_KEY</code></td><td>400</td><td>Kunci gagal dimuat atau tidak cocok</td></tr>
+<tr><td><code>UNSUPPORTED_PARAMS</code></td><td>400</td><td>Parameter bukan profil yang diizinkan</td></tr>
+<tr><td><code>UNSUPPORTED_FORMAT_VERSION</code></td><td>400</td><td>Versi format tidak didukung</td></tr>
+<tr><td><code>UNKNOWN_PRODUCT</code></td><td>400</td><td>Kode produk tidak ada di katalog</td></tr>
+<tr><td><code>UNKNOWN_DISCOUNT</code></td><td>400</td><td>Kode diskon tidak dikenal atau tidak berlaku</td></tr>
+<tr><td><code>BATCH_TOO_LARGE</code></td><td>400</td><td>Batch melebihi kapasitas</td></tr>
+<tr><td><code>ACCOUNT_NOT_FOUND</code></td><td>404</td><td>Akun belum aktif</td></tr>
+<tr><td><code>ACCOUNT_EXISTS</code></td><td>409</td><td>User ID sudah aktif</td></tr>
+<tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>413</td><td>Body melebihi batas</td></tr>
+<tr><td><code>INTERNAL</code></td><td>500</td><td>Error tak terduga (502 di API lokal jika server tidak terjangkau)</td></tr>
+</table>
+</div>
+
+<h2 id="curl">Contoh curl</h2>
+<p>Jalankan dulu <code>make run-server</code> dan <code>make run-client</code>.</p>
+
 <h3>Server API</h3>
-<p>The <code>*.json</code> files hold request bodies with ciphertexts produced by the client. Their shape is in the <a href="api.html">API reference</a>.</p>
-<pre id="server-examples"><code># Activate
-curl -s -H 'Content-Type: application/json' --data @activate.json http://127.0.0.1:8080/api/v1/activate
+<p>Berkas <code>*.json</code> berisi ciphertext buatan klien, bentuknya ada di <a href="api.html">Referensi API</a>.</p>
+<h4>Activate</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/activate \
+  -H 'Content-Type: application/json' \
+  --data @activate.json</code></pre>
+<h4>CheckBalance</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/balance/alice</code></pre>
+<h4>Topup</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/topup \
+  -H 'Content-Type: application/json' \
+  --data @topup.json</code></pre>
+<h4>Transact</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/transact \
+  -H 'Content-Type: application/json' \
+  --data @transact.json</code></pre>
+<h4>Batch</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/bills/batch \
+  -H 'Content-Type: application/json' \
+  --data @batch.json</code></pre>
+<h4>GetTransact</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/transactions/alice</code></pre>
+<h4>Katalog</h4>
+<pre><code>curl -s http://127.0.0.1:8080/api/v1/catalog</code></pre>
+<h4>Health</h4>
+<pre><code>curl -s http://127.0.0.1:8080/healthz</code></pre>
 
-# CheckBalance
-curl -s http://127.0.0.1:8080/api/v1/balance/alice
-
-# Topup
-curl -s -H 'Content-Type: application/json' --data @topup.json http://127.0.0.1:8080/api/v1/topup
-
-# Transact
-curl -s -H 'Content-Type: application/json' --data @transact.json http://127.0.0.1:8080/api/v1/transact
-
-# Batch bills
-curl -s -H 'Content-Type: application/json' --data @batch.json http://127.0.0.1:8080/api/v1/bills/batch
-
-# GetTransact
-curl -s http://127.0.0.1:8080/api/v1/transactions/alice
-
-# Catalog
-curl -s http://127.0.0.1:8080/api/v1/catalog
-
-# Health
-curl -s http://127.0.0.1:8080/healthz</code></pre>
-
-<h3>Client local API</h3>
-<p>These take plain numbers. The client encrypts them before calling the server.</p>
-<pre id="client-examples"><code># Service status and accounts
-curl -s http://127.0.0.1:8081/healthz
-curl -s http://127.0.0.1:8081/local/health
-curl -s http://127.0.0.1:8081/local/accounts
-
-# Create keys, or import an existing set
-curl -s -H 'Content-Type: application/json' -d '{"user_id":"alice","profile":"P1"}' http://127.0.0.1:8081/local/accounts
-curl -s -F user_id=alice -F params=@params.bin -F secret=@secret.key -F public=@public.key -F relin=@relin.key http://127.0.0.1:8081/local/accounts/import
-
-# Export a key file
-curl -s -OJ http://127.0.0.1:8081/local/accounts/alice/export/public
-
-# The five services
-curl -s -X POST http://127.0.0.1:8081/local/accounts/alice/activate
-curl -s http://127.0.0.1:8081/local/accounts/alice/balance
-curl -s -H 'Content-Type: application/json' -d '{"amount":100000}' http://127.0.0.1:8081/local/accounts/alice/topup
-curl -s -H 'Content-Type: application/json' -d '{"product_code":"P001","discount_code":"COMBO","quantity":2}' http://127.0.0.1:8081/local/accounts/alice/transact
-curl -s http://127.0.0.1:8081/local/accounts/alice/transactions
-curl -s http://127.0.0.1:8081/local/catalog</code></pre>
+<h3>API lokal klien</h3>
+<p>Cukup kirim angka biasa, klien yang mengenkripsi.</p>
+<h4>Health</h4>
+<pre><code>curl -s http://127.0.0.1:8081/healthz</code></pre>
+<h4>Status layanan</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/health</code></pre>
+<h4>Daftar akun</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts</code></pre>
+<h4>Buat akun</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"alice","profile":"P1"}'</code></pre>
+<h4>Impor kunci</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts/import \
+  -F user_id=alice \
+  -F params=@params.bin \
+  -F secret=@secret.key \
+  -F public=@public.key \
+  -F relin=@relin.key</code></pre>
+<h4>Ekspor kunci</h4>
+<pre><code>curl -s -OJ http://127.0.0.1:8081/local/accounts/alice/export/public</code></pre>
+<h4>Activate</h4>
+<pre><code>curl -s -X POST http://127.0.0.1:8081/local/accounts/alice/activate</code></pre>
+<h4>CheckBalance</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts/alice/balance</code></pre>
+<h4>Topup</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts/alice/topup \
+  -H 'Content-Type: application/json' \
+  -d '{"amount":100000}'</code></pre>
+<h4>Transact</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts/alice/transact \
+  -H 'Content-Type: application/json' \
+  -d '{"product_code":"P001","discount_code":"COMBO","quantity":2}'</code></pre>
+<h4>GetTransact</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/accounts/alice/transactions</code></pre>
+<h4>Katalog</h4>
+<pre><code>curl -s http://127.0.0.1:8081/local/catalog</code></pre>
 </main>
 </body>
 </html>

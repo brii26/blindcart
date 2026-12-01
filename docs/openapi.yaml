@@ -3,27 +3,21 @@ info:
   title: blindcart Server API
   version: 1.0.0
   description: |
-    REST API of the blindcart server. Sensitive numbers travel only as CKKS ciphertexts,
-    serialized to binary and encoded as standard Base64 inside JSON.
-    The server holds public keys only and never decrypts.
+    REST API server blindcart. Angka sensitif hanya dikirim sebagai ciphertext CKKS dalam Base64 standar. Server hanya memegang kunci publik dan tidak pernah mendekripsi.
 
-    Every non 2xx response uses `ErrorResponse`. An account that is not activated returns 404.
-    Ciphertext values in the examples are shortened placeholders.
+    Semua respons non-2xx memakai `ErrorResponse`. Akun yang belum aktif mendapat 404. Ciphertext pada contoh dipendekkan.
 
-    POST requests require Content-Type application/json. A missing or unsupported
-    Content-Type returns 400 INVALID_JSON. The request body limit is 64 MiB for
-    Activate and 16 MiB for other JSON requests. Requests that exceed the limit
-    return 413 PAYLOAD_TOO_LARGE.
+    POST wajib memakai Content-Type application/json (jika tidak, 400 INVALID_JSON). Batas body 64 MiB untuk Activate dan 16 MiB untuk lainnya (lebih dari itu, 413 PAYLOAD_TOO_LARGE).
 servers:
   - url: http://127.0.0.1:8080
-    description: Default local server
+    description: 'Server lokal default'
 security: []
 paths:
   /api/v1/activate:
     post:
       operationId: activate
       summary: Activate
-      description: 'Register an account with its public artifacts and an encrypted zero balance. The secret key is never sent.'
+      description: 'Daftarkan akun dengan artefak publik dan saldo nol terenkripsi. Secret key tidak pernah dikirim.'
       requestBody:
         required: true
         content:
@@ -32,7 +26,7 @@ paths:
             example: { format_version: 1, user_id: alice, params: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, public_key: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, relin_key: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
       responses:
         '201':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ActivateResponse' }
@@ -85,7 +79,7 @@ paths:
     get:
       operationId: checkBalance
       summary: CheckBalance
-      description: 'Return the current balance ciphertext for decryption on the client.'
+      description: 'Ambil ciphertext saldo untuk didekripsi klien.'
       parameters:
         - name: user_id
           in: path
@@ -94,7 +88,7 @@ paths:
           example: alice
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BalanceResponse' }
@@ -127,7 +121,7 @@ paths:
     post:
       operationId: topup
       summary: Topup
-      description: 'Add an encrypted amount to the balance homomorphically.'
+      description: 'Tambahkan nominal terenkripsi ke saldo secara homomorfik.'
       requestBody:
         required: true
         content:
@@ -136,7 +130,7 @@ paths:
             example: { user_id: alice, amount: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BalanceResponse' }
@@ -183,7 +177,7 @@ paths:
     post:
       operationId: transact
       summary: Transact
-      description: 'Compute the bill (price x quantity x (1 - discount) - fixed) on ciphertext, subtract it from the balance and append a history record. quantity encrypts the quantity in slot 0. metadata encrypts [product_id, quantity, discount_id]. The server does not check that the balance is sufficient or verify that the two ciphertexts encode the same quantity.'
+      description: 'Hitung tagihan (harga x jumlah x (1 - diskon) - potongan) pada ciphertext, kurangi saldo, dan simpan riwayat. quantity mengenkripsi jumlah di slot 0, metadata mengenkripsi [product_id, quantity, discount_id]. Server tidak mengecek kecukupan saldo maupun kesamaan jumlah pada kedua ciphertext.'
       requestBody:
         required: true
         content:
@@ -192,7 +186,7 @@ paths:
             example: { user_id: alice, product_code: P001, discount_code: COMBO, quantity: AQAAAAAAAAB4nGNgYGBgZGJmYWVj, metadata: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
       responses:
         '201':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TransactResponse' }
@@ -243,7 +237,7 @@ paths:
     post:
       operationId: batchBills
       summary: BatchBills
-      description: 'Evaluate n bills (n >= 1) in one SIMD CKKS ciphertext without modifying account balance or history. Array index i in items maps to CKKS slot i in quantities and bills; slots n..MaxSlots-1 are zero-padded. Rejects requests with n > BLINDCART_BATCH_MAX or n > MaxSlots with 400 BATCH_TOO_LARGE. The server cannot see the encrypted values, so the client must keep every quantity and bill within the max_abs_value of its profile. Larger values are not detected and may decrypt incorrectly.'
+      description: 'Hitung n tagihan (n >= 1) dalam satu ciphertext SIMD tanpa mengubah saldo atau riwayat. Item ke-i memakai slot i pada quantities dan bills, slot n sampai MaxSlots-1 diisi nol. n melebihi BLINDCART_BATCH_MAX atau MaxSlots ditolak dengan 400 BATCH_TOO_LARGE. Overflow tidak terdeteksi server, jadi klien harus menjaga nilai di bawah max_abs_value profil agar hasil dekripsi benar.'
       requestBody:
         required: true
         content:
@@ -252,7 +246,7 @@ paths:
             example: { user_id: alice, items: [{ product_code: P001, discount_code: COMBO }, { product_code: P002, discount_code: '' }], quantities: AQAAAAAAAAB4nGNgYGBgZGJmYWVj }
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BatchBillsResponse' }
@@ -305,7 +299,7 @@ paths:
     get:
       operationId: getTransact
       summary: GetTransact
-      description: 'Return the transaction history, oldest first.'
+      description: 'Ambil riwayat transaksi, terlama dulu.'
       parameters:
         - name: user_id
           in: path
@@ -314,7 +308,7 @@ paths:
           example: alice
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TransactionsResponse' }
@@ -347,10 +341,10 @@ paths:
     get:
       operationId: getCatalog
       summary: Catalog
-      description: 'Return the public product catalog and discount rules.'
+      description: 'Ambil katalog produk dan aturan diskon.'
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogResponse' }
@@ -367,10 +361,10 @@ paths:
     get:
       operationId: health
       summary: Health
-      description: 'Liveness check.'
+      description: 'Cek server hidup.'
       responses:
         '200':
-          description: Success
+          description: 'Berhasil'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HealthResponse' }
@@ -380,23 +374,23 @@ components:
     UserID:
       type: string
       pattern: '^[a-z0-9_]{3,32}$'
-      description: Public account identifier.
+      description: 'ID akun publik.'
     KeyMaterial:
       type: string
       contentEncoding: base64
       minLength: 1
-      description: Standard Base64 (RFC 4648, with padding) of the library binary serialization.
+      description: 'Serialisasi biner pustaka dalam Base64 standar (RFC 4648, dengan padding).'
     Ciphertext:
       type: string
       contentEncoding: base64
       minLength: 1
-      description: Standard Base64 (RFC 4648, with padding) of a serialized CKKS ciphertext.
+      description: 'Ciphertext CKKS dalam Base64 standar (RFC 4648, dengan padding).'
     ActivateRequest:
       type: object
       additionalProperties: false
       required: [format_version, user_id, params, public_key, relin_key, balance]
       properties:
-        format_version: { type: integer, const: 1, description: Serialization format version. }
+        format_version: { type: integer, const: 1, description: 'Versi format serialisasi.' }
         user_id: { $ref: '#/components/schemas/UserID' }
         params: { $ref: '#/components/schemas/KeyMaterial' }
         public_key: { $ref: '#/components/schemas/KeyMaterial' }
@@ -430,8 +424,8 @@ components:
       required: [user_id, product_code, discount_code, quantity, metadata]
       properties:
         user_id: { $ref: '#/components/schemas/UserID' }
-        product_code: { type: string, description: Product code from the catalog. }
-        discount_code: { type: string, description: Discount code from the catalog. Empty string means no discount. }
+        product_code: { type: string, description: 'Kode produk dari katalog.' }
+        discount_code: { type: string, description: 'Kode diskon dari katalog. Kosong berarti tanpa diskon.' }
         quantity: { $ref: '#/components/schemas/Ciphertext' }
         metadata: { $ref: '#/components/schemas/Ciphertext' }
     TransactResponse:
@@ -439,7 +433,7 @@ components:
       additionalProperties: false
       required: [transaction_id, bill, balance]
       properties:
-        transaction_id: { type: string, format: uuid, description: ID assigned by the server. }
+        transaction_id: { type: string, format: uuid, description: 'ID dari server.' }
         bill: { $ref: '#/components/schemas/Ciphertext' }
         balance: { $ref: '#/components/schemas/Ciphertext' }
     BatchBillItem:
@@ -447,8 +441,8 @@ components:
       additionalProperties: false
       required: [product_code, discount_code]
       properties:
-        product_code: { type: string, description: Product code from the catalog. }
-        discount_code: { type: string, description: Discount code from the catalog. Empty string means no discount. }
+        product_code: { type: string, description: 'Kode produk dari katalog.' }
+        discount_code: { type: string, description: 'Kode diskon dari katalog. Kosong berarti tanpa diskon.' }
     BatchBillsRequest:
       type: object
       additionalProperties: false
@@ -463,15 +457,15 @@ components:
       required: [user_id, n, bills]
       properties:
         user_id: { $ref: '#/components/schemas/UserID' }
-        n: { type: integer, minimum: 1, description: 'Number of bills, in the order of items.' }
+        n: { type: integer, minimum: 1, description: 'Jumlah tagihan, sesuai urutan items.' }
         bills: { $ref: '#/components/schemas/Ciphertext' }
     Transaction:
       type: object
       additionalProperties: false
       required: [transaction_id, created_at, metadata, bill]
       properties:
-        transaction_id: { type: string, format: uuid, description: ID assigned by the server. }
-        created_at: { type: string, format: date-time, description: Time the server stored the record. }
+        transaction_id: { type: string, format: uuid, description: 'ID dari server.' }
+        created_at: { type: string, format: date-time, description: 'Waktu server menyimpan data.' }
         metadata: { $ref: '#/components/schemas/Ciphertext' }
         bill: { $ref: '#/components/schemas/Ciphertext' }
     TransactionsResponse:
@@ -486,20 +480,20 @@ components:
       additionalProperties: false
       required: [id, code, name, price]
       properties:
-        id: { type: integer, minimum: 1, description: Numeric ID used in encrypted metadata. }
-        code: { type: string, description: Product code. }
-        name: { type: string, description: Product name. }
-        price: { type: number, exclusiveMinimum: 0, description: Unit price in rupiah. }
+        id: { type: integer, minimum: 1, description: 'ID angka untuk metadata terenkripsi.' }
+        code: { type: string, description: 'Kode produk.' }
+        name: { type: string, description: 'Nama produk.' }
+        price: { type: number, exclusiveMinimum: 0, description: 'Harga satuan dalam rupiah.' }
     Discount:
       type: object
       additionalProperties: false
       required: [id, code, name, percent, fixed]
       properties:
-        id: { type: integer, minimum: 0, description: Numeric ID used in encrypted metadata. }
-        code: { type: string, description: 'Discount code, empty for no discount.' }
-        name: { type: string, description: Discount name. }
-        percent: { type: number, minimum: 0, maximum: 1, description: Fraction taken off the bill. }
-        fixed: { type: number, minimum: 0, description: 'Fixed reduction in rupiah, applied after percent.' }
+        id: { type: integer, minimum: 0, description: 'ID angka untuk metadata terenkripsi.' }
+        code: { type: string, description: 'Kode diskon, kosong berarti tanpa diskon.' }
+        name: { type: string, description: 'Nama diskon.' }
+        percent: { type: number, minimum: 0, maximum: 1, description: 'Persentase potongan (0 sampai 1).' }
+        fixed: { type: number, minimum: 0, description: 'Potongan tetap dalam rupiah, setelah persentase.' }
     CatalogResponse:
       type: object
       additionalProperties: false

@@ -1,23 +1,14 @@
-# API documentation site
+# Situs dokumentasi API
 
-| Part | Source |
+Tools: Swagger UI (`swagger-ui-dist` 5.36.0 dari jsDelivr) dan GitHub Pages.
+
+| Bagian | Sumber |
 | --- | --- |
-| Introduction | `docs/site/index.html` |
-| API reference | `docs/site/api.html`, rendered by Swagger UI (`swagger-ui-dist` 5.36.0 from jsDelivr) |
+| Pengantar | `docs/site/index.html` |
+| Referensi API | `docs/site/api.html` |
 | Server API | `docs/openapi.yaml` |
-| Client local API | `docs/openapi-client.yaml` |
-| Hosting | GitHub Pages, deployed by `.github/workflows/docs.yml` |
+| API lokal klien | `docs/openapi-client.yaml` |
 
-## Preview
-
-```bash
-make api-docs
-```
-
-This builds the site into `dist/docs` and serves it on `BLINDCART_DOCS_ADDR`.
-
-## Rebuild and deploy
-
-A push to `main` that changes `docs/`, `scripts/docs/` or the workflow deploys the site again. The workflow can also be started by hand from the Actions tab. GitHub Pages must use **GitHub Actions** as its source in the repository settings.
-
-`go test ./...` checks that both API definitions match the Go types and that the introduction lists every error code.
+- Preview lokal: `make api-docs` (alamat dari `BLINDCART_DOCS_ADDR`).
+- Deploy: otomatis lewat `.github/workflows/docs.yml` saat ada push ke `main` yang mengubah `docs/` atau `scripts/docs/`, atau manual dari tab Actions. Source GitHub Pages harus **GitHub Actions**.
+- `go test ./...` mengecek definisi API tetap sesuai dengan kode.

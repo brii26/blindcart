@@ -28,6 +28,8 @@ a { color: var(--accent); }
 h1 { margin-bottom: 4px; }
 h2 { margin-top: 40px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 h3 { margin-top: 24px; }
+h4 { margin: 20px 0 6px; }
+h4 + pre { margin-top: 0; }
 .lead { color: var(--muted); margin-top: 0; }
 nav a { margin-right: 16px; }
 pre, code { font-family: ui-monospace, monospace; font-size: 0.9em; }
