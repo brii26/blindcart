@@ -55,6 +55,7 @@ func TestLocalDTOsMatchOpenAPI(t *testing.T) {
 		CiphertextPreview{}, DecryptedValue{}, ActivateLocalResponse{}, BalanceLocalResponse{},
 		TopupLocalRequest{}, TopupLocalResponse{}, TransactLocalRequest{}, TransactLocalResponse{},
 		TransactionItem{}, TransactionsLocalResponse{},
+		BatchBillLocalItemRequest{}, BatchBillsLocalRequest{}, BatchBillSlotResult{}, BatchPaddingSlot{}, BatchBillsLocalResponse{},
 	} {
 		typ := reflect.TypeOf(dto)
 		var documented []string

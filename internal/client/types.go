@@ -100,3 +100,42 @@ type TransactionsLocalResponse struct {
 type ImportLocalResponse struct {
 	Account AccountItem `json:"account"`
 }
+
+type BatchBillLocalItemRequest struct {
+	ProductCode  string      `json:"product_code"`
+	DiscountCode *string     `json:"discount_code"`
+	Quantity     json.Number `json:"quantity"`
+}
+
+type BatchBillsLocalRequest struct {
+	Items []BatchBillLocalItemRequest `json:"items"`
+}
+
+type BatchBillSlotResult struct {
+	Slot             int     `json:"slot"`
+	ProductCode      string  `json:"product_code"`
+	ProductName      string  `json:"product_name"`
+	DiscountCode     string  `json:"discount_code"`
+	DiscountName     string  `json:"discount_name"`
+	Quantity         int     `json:"quantity"`
+	BillRaw          string  `json:"bill_raw"`
+	BillDisplay      string  `json:"bill_display"`
+	ReferenceBill    float64 `json:"reference_bill"`
+	ReferenceDisplay string  `json:"reference_display"`
+	AbsError         float64 `json:"abs_error"`
+}
+
+type BatchPaddingSlot struct {
+	Slot         int    `json:"slot"`
+	DecryptedRaw string `json:"decrypted_raw"`
+}
+
+type BatchBillsLocalResponse struct {
+	UserID               string                `json:"user_id"`
+	N                    int                   `json:"n"`
+	QuantitiesCiphertext CiphertextPreview     `json:"quantities_ciphertext"`
+	BillsCiphertext      CiphertextPreview     `json:"bills_ciphertext"`
+	Slots                []BatchBillSlotResult `json:"slots"`
+	PaddingSlots         []BatchPaddingSlot    `json:"padding_slots"`
+	RequestJSON          any                   `json:"request_json"`
+}

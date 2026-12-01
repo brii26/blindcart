@@ -27,6 +27,12 @@ const NAV_ITEMS = [
     label: 'Riwayat',
     sub: 'Log terenkripsi',
   },
+  {
+    num: '05',
+    to: '/batch',
+    label: 'Batch (SIMD)',
+    sub: 'Tagihan multi-slot',
+  },
 ] as const
 
 export function Layout() {

@@ -85,6 +85,12 @@ func (c *ServerClient) Transact(ctx context.Context, req wire.TransactRequest) (
 	return resp, err
 }
 
+func (c *ServerClient) BatchBills(ctx context.Context, req wire.BatchBillsRequest) (wire.BatchBillsResponse, error) {
+	var resp wire.BatchBillsResponse
+	err := c.doJSON(ctx, http.MethodPost, wire.APIPrefix+"/bills/batch", req, &resp)
+	return resp, err
+}
+
 func (c *ServerClient) GetTransact(ctx context.Context, userID string) (wire.TransactionsResponse, error) {
 	var resp wire.TransactionsResponse
 	err := c.doJSON(ctx, http.MethodGet, wire.APIPrefix+"/transactions/"+url.PathEscape(userID), nil, &resp)
