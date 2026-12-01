@@ -1,0 +1,1432 @@
+openapi: 3.1.0
+info:
+  title: blindcart Client local API
+  version: 1.0.0
+  description: 'API of the local client service that runs on the user device. It generates and stores
+    keys, encrypts requests and decrypts responses for the GUI.
+
+
+    It accepts only loopback listen addresses. Every non 2xx response uses `ErrorResponse`. Errors returned
+    by the remote server are passed through with their status and code, and 502 means the server cannot
+    be reached.
+
+
+    POST requests with a JSON body require Content-Type application/json and are limited to 1 MiB.'
+servers:
+- url: http://127.0.0.1:8081
+  description: Default local client service
+security: []
+tags:
+- name: Service
+  description: State of the local service.
+- name: Accounts
+  description: Local keystore.
+- name: Transactions
+  description: Encrypted operations through the remote server.
+paths:
+  /healthz:
+    get:
+      operationId: localLiveness
+      tags:
+      - Service
+      summary: Liveness
+      description: Liveness check of the local service.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+  /local/health:
+    get:
+      operationId: localHealth
+      tags:
+      - Service
+      summary: Service status
+      description: Report the configured server, whether it answers, and the available CKKS profiles.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthLocalResponse'
+              example:
+                status: ok
+                server_url: http://127.0.0.1:8080
+                server_reachable: true
+                profiles:
+                - P1
+                - P2
+                default_profile: P1
+  /local/accounts:
+    get:
+      operationId: listAccounts
+      tags:
+      - Accounts
+      summary: List accounts
+      description: List the accounts in the local keystore. No key bytes are returned.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountsResponse'
+              example:
+                keys_dir: /home/user/.blindcart/keys
+                accounts:
+                - user_id: alice
+                  profile: P1
+                  server_url: http://127.0.0.1:8080
+                  activated: false
+                  format_version: 1
+                  lattigo_version: v6.2.0
+                  path: /home/user/.blindcart/keys/alice
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+    post:
+      operationId: createAccount
+      tags:
+      - Accounts
+      summary: Create account and keys
+      description: Generate a secret key, public key and relinearization key on this device and store
+        them. An empty or missing profile selects the default profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountRequest'
+            example:
+              user_id: alice
+              profile: P1
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountItem'
+              example:
+                user_id: alice
+                profile: P1
+                server_url: http://127.0.0.1:8080
+                activated: false
+                format_version: 1
+                lattigo_version: v6.2.0
+                path: /home/user/.blindcart/keys/alice
+        '400':
+          description: INVALID_JSON, INVALID_FIELD, UNSUPPORTED_PARAMS, INVALID_KEY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: Malformed JSON, unknown or missing field, or wrong type.
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                UNSUPPORTED_PARAMS:
+                  value:
+                    error:
+                      code: UNSUPPORTED_PARAMS
+                      message: The CKKS profile or parameters are not allowed.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+        '409':
+          description: ACCOUNT_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_EXISTS:
+                  value:
+                    error:
+                      code: ACCOUNT_EXISTS
+                      message: The account already exists.
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      message: The request body exceeds the limit.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+  /local/accounts/import:
+    post:
+      operationId: importAccount
+      tags:
+      - Accounts
+      summary: Import keys
+      description: Store an existing key set. Send the four files as parts named params, secret, public
+        and relin (or their file names), or as repeated files parts that keep their file names. The body
+        limit is 64 MiB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportLocalResponse'
+              example:
+                account:
+                  user_id: alice
+                  profile: P1
+                  server_url: http://127.0.0.1:8080
+                  activated: false
+                  format_version: 1
+                  lattigo_version: v6.2.0
+                  path: /home/user/.blindcart/keys/alice
+        '400':
+          description: INVALID_FIELD, INVALID_KEY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+        '409':
+          description: ACCOUNT_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_EXISTS:
+                  value:
+                    error:
+                      code: ACCOUNT_EXISTS
+                      message: The account already exists.
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      message: The request body exceeds the limit.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+  /local/accounts/{id}/activate:
+    post:
+      operationId: localActivate
+      tags:
+      - Transactions
+      summary: Activate
+      description: Encrypt a zero balance, send the public artifacts to the server and mark the account
+        as activated. The request has no body. request_json shows what was sent, with long Base64 values
+        shortened.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivateLocalResponse'
+              example:
+                user_id: alice
+                status: ACTIVE
+                balance:
+                  ciphertext:
+                    preview: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                    b64_length: 1049044
+                    binary_bytes: 786782
+                    level: 2
+                    log_scale: 36
+                  decrypted_raw: '1.2e-07'
+                  display: Rp0,00
+                  negative: false
+                request_json:
+                  format_version: 1
+                  user_id: alice
+                  balance: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+        '400':
+          description: INVALID_FIELD, INVALID_KEY, INVALID_CIPHERTEXT, UNSUPPORTED_PARAMS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+                INVALID_CIPHERTEXT:
+                  value:
+                    error:
+                      code: INVALID_CIPHERTEXT
+                      message: A ciphertext cannot be loaded or has the wrong level or scale.
+                UNSUPPORTED_PARAMS:
+                  value:
+                    error:
+                      code: UNSUPPORTED_PARAMS
+                      message: The CKKS profile or parameters are not allowed.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '409':
+          description: ACCOUNT_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_EXISTS:
+                  value:
+                    error:
+                      code: ACCOUNT_EXISTS
+                      message: The account already exists.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+  /local/accounts/{id}/export/{kind}:
+    get:
+      operationId: exportKey
+      tags:
+      - Accounts
+      summary: Export a key file
+      description: Download one key artifact. kind=secret returns the secret key, which is why this service
+        only listens on a loopback address.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - params
+          - secret
+          - public
+          - relin
+        example: public
+      responses:
+        '200':
+          description: The file, with a Content-Disposition header.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: INVALID_FIELD, INVALID_KEY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+  /local/accounts/{id}/balance:
+    get:
+      operationId: localBalance
+      tags:
+      - Transactions
+      summary: CheckBalance
+      description: Fetch the balance ciphertext and decrypt it locally.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceLocalResponse'
+              example:
+                user_id: alice
+                balance:
+                  ciphertext:
+                    preview: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                    b64_length: 1049044
+                    binary_bytes: 786782
+                    level: 2
+                    log_scale: 36
+                  decrypted_raw: '100000.00000011'
+                  display: Rp100.000,00
+                  negative: false
+        '400':
+          description: INVALID_FIELD, INVALID_KEY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+  /local/accounts/{id}/topup:
+    post:
+      operationId: localTopup
+      tags:
+      - Transactions
+      summary: Topup
+      description: Validate the amount, encrypt it, send it to the server and decrypt the new balance.
+        The amount must be greater than 0, have at most 2 decimals and not exceed the profile limit.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopupLocalRequest'
+            example:
+              amount: 100000
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupLocalResponse'
+              example:
+                user_id: alice
+                balance:
+                  ciphertext:
+                    preview: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                    b64_length: 1049044
+                    binary_bytes: 786782
+                    level: 2
+                    log_scale: 36
+                  decrypted_raw: '100000.00000011'
+                  display: Rp100.000,00
+                  negative: false
+                request_json:
+                  user_id: alice
+                  amount: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+        '400':
+          description: INVALID_JSON, INVALID_FIELD, INVALID_KEY, INVALID_CIPHERTEXT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: Malformed JSON, unknown or missing field, or wrong type.
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+                INVALID_CIPHERTEXT:
+                  value:
+                    error:
+                      code: INVALID_CIPHERTEXT
+                      message: A ciphertext cannot be loaded or has the wrong level or scale.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      message: The request body exceeds the limit.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+  /local/catalog:
+    get:
+      operationId: localCatalog
+      tags:
+      - Transactions
+      summary: Catalog
+      description: Return the product catalog and discount rules of the server.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogResponse'
+              example:
+                products:
+                - id: 1
+                  code: P001
+                  name: Kopi Arabica 250g
+                  price: 12500
+                discounts:
+                - id: 3
+                  code: COMBO
+                  name: Diskon 10% + potongan 500
+                  percent: 0.1
+                  fixed: 500
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+  /local/accounts/{id}/transact:
+    post:
+      operationId: localTransact
+      tags:
+      - Transactions
+      summary: Transact
+      description: Encrypt the quantity and the metadata vector [product_id, quantity, discount_id], send
+        them, then decrypt the bill and the new balance. reference_bill is computed locally in plaintext
+        to show the error of the encrypted result.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactLocalRequest'
+            example:
+              product_code: P001
+              discount_code: COMBO
+              quantity: 2
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactLocalResponse'
+              example:
+                transaction_id: 3f1c2a9e-8d4b-4c77-9a51-0f6e2b7d1c34
+                product_code: P001
+                discount_code: COMBO
+                quantity: 2
+                bill:
+                  ciphertext:
+                    preview: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                    b64_length: 1049044
+                    binary_bytes: 786782
+                    level: 2
+                    log_scale: 36
+                  decrypted_raw: '22000.000001'
+                  display: Rp22.000,00
+                  negative: false
+                balance:
+                  ciphertext:
+                    preview: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                    b64_length: 1049044
+                    binary_bytes: 786782
+                    level: 2
+                    log_scale: 36
+                  decrypted_raw: '78000.000001'
+                  display: Rp78.000,00
+                  negative: false
+                reference_bill: 22000
+                reference_display: Rp22.000,00
+                abs_error: 1.0e-06
+                request_json:
+                  user_id: alice
+                  product_code: P001
+                  discount_code: COMBO
+                  quantity: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+                  metadata: AQAAAAAAAAB4nGNgYGBgZGJmYWVj...
+        '400':
+          description: INVALID_JSON, INVALID_FIELD, INVALID_KEY, INVALID_CIPHERTEXT, UNKNOWN_PRODUCT,
+            UNKNOWN_DISCOUNT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_JSON:
+                  value:
+                    error:
+                      code: INVALID_JSON
+                      message: Malformed JSON, unknown or missing field, or wrong type.
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+                INVALID_CIPHERTEXT:
+                  value:
+                    error:
+                      code: INVALID_CIPHERTEXT
+                      message: A ciphertext cannot be loaded or has the wrong level or scale.
+                UNKNOWN_PRODUCT:
+                  value:
+                    error:
+                      code: UNKNOWN_PRODUCT
+                      message: The product code is not in the catalog.
+                UNKNOWN_DISCOUNT:
+                  value:
+                    error:
+                      code: UNKNOWN_DISCOUNT
+                      message: The discount code is unknown or does not apply to the product.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      message: The request body exceeds the limit.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+  /local/accounts/{id}/transactions:
+    get:
+      operationId: localTransactions
+      tags:
+      - Transactions
+      summary: GetTransact
+      description: Fetch the history and decrypt every bill and metadata vector. A decrypted ID is accepted
+        only within 0.01 of an integer, otherwise its valid flag is false.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionsLocalResponse'
+              example:
+                user_id: alice
+                transactions: []
+        '400':
+          description: INVALID_FIELD, INVALID_KEY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INVALID_FIELD:
+                  value:
+                    error:
+                      code: INVALID_FIELD
+                      message: A field fails its pattern or value rule.
+                INVALID_KEY:
+                  value:
+                    error:
+                      code: INVALID_KEY
+                      message: Key files are missing, empty, unreadable or do not belong together.
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ACCOUNT_NOT_FOUND:
+                  value:
+                    error:
+                      code: ACCOUNT_NOT_FOUND
+                      message: The account is not in the local keystore or is not activated on the server.
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Unexpected local service error.
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                INTERNAL:
+                  value:
+                    error:
+                      code: INTERNAL
+                      message: Remote server unreachable.
+components:
+  schemas:
+    UserID:
+      type: string
+      pattern: ^[a-z0-9_]{3,32}$
+      description: Public account identifier.
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          description: Always ok.
+    HealthLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - server_url
+      - server_reachable
+      - profiles
+      - default_profile
+      properties:
+        status:
+          type: string
+          description: Always ok.
+        server_url:
+          type: string
+          description: Configured server URL.
+        server_reachable:
+          type: boolean
+          description: Whether the server health check succeeded.
+        profiles:
+          type: array
+          items:
+            type: string
+          description: Available CKKS profiles.
+        default_profile:
+          type: string
+          description: Profile used when none is given.
+    AccountItem:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - profile
+      - server_url
+      - activated
+      - format_version
+      - lattigo_version
+      - path
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        profile:
+          type: string
+          description: CKKS profile name.
+        server_url:
+          type: string
+          description: Server the account belongs to.
+        activated:
+          type: boolean
+          description: Whether activation succeeded.
+        format_version:
+          type: integer
+          description: Serialization format version.
+        lattigo_version:
+          type: string
+          description: Library version that wrote the keys.
+        path:
+          type: string
+          description: Directory that holds the key files.
+    AccountsResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - keys_dir
+      - accounts
+      properties:
+        keys_dir:
+          type: string
+          description: Root directory of the keystore.
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountItem'
+          description: Accounts sorted by user ID.
+    CreateAccountRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        profile:
+          type: string
+          description: CKKS profile. Optional.
+    ImportRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        overwrite:
+          type: string
+          description: '"true" replaces an existing account.'
+        params:
+          type: string
+          description: params.bin
+          format: binary
+        secret:
+          type: string
+          description: secret.key
+          format: binary
+        public:
+          type: string
+          description: public.key
+          format: binary
+        relin:
+          type: string
+          description: relin.key
+          format: binary
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          description: Alternative to the four named parts.
+    ImportLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - account
+      properties:
+        account:
+          $ref: '#/components/schemas/AccountItem'
+    CiphertextPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - preview
+      - b64_length
+      - binary_bytes
+      - level
+      - log_scale
+      properties:
+        preview:
+          type: string
+          description: First 64 characters of the Base64 text.
+        b64_length:
+          type: integer
+          description: Length of the Base64 text.
+        binary_bytes:
+          type: integer
+          description: Serialized size in bytes.
+        level:
+          type: integer
+          description: Ciphertext level.
+        log_scale:
+          type: number
+          description: Base 2 logarithm of the scale.
+    DecryptedValue:
+      type: object
+      additionalProperties: false
+      required:
+      - ciphertext
+      - decrypted_raw
+      - display
+      - negative
+      properties:
+        ciphertext:
+          $ref: '#/components/schemas/CiphertextPreview'
+        decrypted_raw:
+          type: string
+          description: Unrounded decrypted number.
+        display:
+          type: string
+          description: Rupiah text with 2 decimals.
+        negative:
+          type: boolean
+          description: True when the value is below -0.01.
+    ActivateLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - status
+      - balance
+      - request_json
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        status:
+          type: string
+          description: Account status returned by the server.
+        balance:
+          $ref: '#/components/schemas/DecryptedValue'
+        request_json:
+          description: The request sent to the server, shortened.
+    BalanceLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - balance
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        balance:
+          $ref: '#/components/schemas/DecryptedValue'
+    TopupLocalRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - amount
+      properties:
+        amount:
+          type: number
+          description: Amount in rupiah, greater than 0, at most 2 decimals.
+          exclusiveMinimum: 0
+    TopupLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - balance
+      - request_json
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        balance:
+          $ref: '#/components/schemas/DecryptedValue'
+        request_json:
+          description: The request sent to the server, shortened.
+    TransactLocalRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - product_code
+      - quantity
+      properties:
+        product_code:
+          type: string
+          description: Product code from the catalog.
+        discount_code:
+          type: string
+          description: Discount code. Optional, empty means no discount.
+        quantity:
+          type: integer
+          description: Number of units.
+          minimum: 1
+          maximum: 1000
+    TransactLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - transaction_id
+      - product_code
+      - discount_code
+      - quantity
+      - bill
+      - balance
+      - reference_bill
+      - reference_display
+      - abs_error
+      - request_json
+      properties:
+        transaction_id:
+          type: string
+          description: Server transaction ID.
+          format: uuid
+        product_code:
+          type: string
+          description: Product code.
+        discount_code:
+          type: string
+          description: Discount code.
+        quantity:
+          type: integer
+          description: Number of units.
+        bill:
+          $ref: '#/components/schemas/DecryptedValue'
+        balance:
+          $ref: '#/components/schemas/DecryptedValue'
+        reference_bill:
+          type: number
+          description: Bill computed in plaintext.
+        reference_display:
+          type: string
+          description: Rupiah text of the reference bill.
+        abs_error:
+          type: number
+          description: Absolute difference between the decrypted and the reference bill.
+        request_json:
+          description: The request sent to the server, shortened.
+    TransactionItem:
+      type: object
+      additionalProperties: false
+      required:
+      - transaction_id
+      - created_at
+      - product_id
+      - product_id_raw
+      - product_id_valid
+      - product_code
+      - product_name
+      - quantity
+      - quantity_raw
+      - quantity_valid
+      - discount_id
+      - discount_id_raw
+      - discount_id_valid
+      - discount_code
+      - discount_name
+      - metadata_raw
+      - metadata_preview
+      - bill
+      properties:
+        transaction_id:
+          type: string
+          description: Server transaction ID.
+          format: uuid
+        created_at:
+          type: string
+          description: Creation time.
+          format: date-time
+        product_id:
+          type: integer
+          description: Recovered product ID.
+        product_id_raw:
+          type: string
+          description: Decrypted value before rounding.
+        product_id_valid:
+          type: boolean
+          description: Within the ID tolerance.
+        product_code:
+          type: string
+          description: Empty when the ID is unknown or invalid.
+        product_name:
+          type: string
+          description: Empty when the ID is unknown or invalid.
+        quantity:
+          type: integer
+          description: Recovered quantity.
+        quantity_raw:
+          type: string
+          description: Decrypted value before rounding.
+        quantity_valid:
+          type: boolean
+          description: Within the tolerance.
+        discount_id:
+          type: integer
+          description: Recovered discount ID.
+        discount_id_raw:
+          type: string
+          description: Decrypted value before rounding.
+        discount_id_valid:
+          type: boolean
+          description: Within the ID tolerance.
+        discount_code:
+          type: string
+          description: Empty when there is no discount or the ID is invalid.
+        discount_name:
+          type: string
+          description: Empty when the ID is unknown or invalid.
+        metadata_raw:
+          type: array
+          items:
+            type: string
+          description: The three decrypted metadata values.
+        metadata_preview:
+          $ref: '#/components/schemas/CiphertextPreview'
+        bill:
+          $ref: '#/components/schemas/DecryptedValue'
+    TransactionsLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - transactions
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionItem'
+          description: Oldest first.
+    Product:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - name
+      - price
+      properties:
+        id:
+          type: integer
+          description: Numeric ID used in encrypted metadata.
+        code:
+          type: string
+          description: Product code.
+        name:
+          type: string
+          description: Product name.
+        price:
+          type: number
+          description: Unit price in rupiah.
+    Discount:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - name
+      - percent
+      - fixed
+      properties:
+        id:
+          type: integer
+          description: Numeric ID used in encrypted metadata.
+        code:
+          type: string
+          description: Discount code, empty for none.
+        name:
+          type: string
+          description: Discount name.
+        percent:
+          type: number
+          description: Fraction between 0 and 1.
+        fixed:
+          type: number
+          description: Fixed reduction in rupiah.
+    CatalogResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - products
+      - discounts
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+          description: Products.
+        discounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Discount'
+          description: Discount rules.
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          description: Machine readable error code.
+        message:
+          type: string
+          description: Explanation.
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
