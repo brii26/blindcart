@@ -1,0 +1,1 @@
+{"LogN":14,"LogNthRoot":15,"Q":[1152921504606748673,4398046150657,4398047232001],"P":[1152921504606683137],"Xe":{"Type":"DiscreteGaussian","Sigma":3.2,"Bound":19.2},"Xs":{"Type":"Ternary","P":0.6666666666666666},"RingType":"Standard","LogDefaultScale":36}

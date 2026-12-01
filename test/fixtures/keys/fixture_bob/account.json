@@ -1,0 +1,8 @@
+{
+  "user_id": "fixture_bob",
+  "profile": "P1",
+  "server_url": "",
+  "activated": false,
+  "format_version": 1,
+  "lattigo_version": "v6.2.0"
+}
