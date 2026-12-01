@@ -243,7 +243,7 @@ paths:
     post:
       operationId: batchBills
       summary: BatchBills
-      description: 'Evaluate n bills (n >= 1) in one SIMD CKKS ciphertext without modifying account balance or history. Array index i in items maps to CKKS slot i in quantities and bills; slots n..MaxSlots-1 are zero-padded. Rejects requests with n > BLINDCART_BATCH_MAX or n > MaxSlots with 400 BATCH_TOO_LARGE.'
+      description: 'Evaluate n bills (n >= 1) in one SIMD CKKS ciphertext without modifying account balance or history. Array index i in items maps to CKKS slot i in quantities and bills; slots n..MaxSlots-1 are zero-padded. Rejects requests with n > BLINDCART_BATCH_MAX or n > MaxSlots with 400 BATCH_TOO_LARGE. The server cannot see the encrypted values, so the client must keep every quantity and bill within the max_abs_value of its profile. Larger values are not detected and may decrypt incorrectly.'
       requestBody:
         required: true
         content:
@@ -439,7 +439,7 @@ components:
       additionalProperties: false
       required: [transaction_id, bill, balance]
       properties:
-        transaction_id: { type: string, format: uuid }
+        transaction_id: { type: string, format: uuid, description: ID assigned by the server. }
         bill: { $ref: '#/components/schemas/Ciphertext' }
         balance: { $ref: '#/components/schemas/Ciphertext' }
     BatchBillItem:
@@ -463,15 +463,15 @@ components:
       required: [user_id, n, bills]
       properties:
         user_id: { $ref: '#/components/schemas/UserID' }
-        n: { type: integer, minimum: 1 }
+        n: { type: integer, minimum: 1, description: 'Number of bills, in the order of items.' }
         bills: { $ref: '#/components/schemas/Ciphertext' }
     Transaction:
       type: object
       additionalProperties: false
       required: [transaction_id, created_at, metadata, bill]
       properties:
-        transaction_id: { type: string, format: uuid }
-        created_at: { type: string, format: date-time }
+        transaction_id: { type: string, format: uuid, description: ID assigned by the server. }
+        created_at: { type: string, format: date-time, description: Time the server stored the record. }
         metadata: { $ref: '#/components/schemas/Ciphertext' }
         bill: { $ref: '#/components/schemas/Ciphertext' }
     TransactionsResponse:
@@ -486,20 +486,20 @@ components:
       additionalProperties: false
       required: [id, code, name, price]
       properties:
-        id: { type: integer, minimum: 1 }
-        code: { type: string }
-        name: { type: string }
-        price: { type: number, exclusiveMinimum: 0 }
+        id: { type: integer, minimum: 1, description: Numeric ID used in encrypted metadata. }
+        code: { type: string, description: Product code. }
+        name: { type: string, description: Product name. }
+        price: { type: number, exclusiveMinimum: 0, description: Unit price in rupiah. }
     Discount:
       type: object
       additionalProperties: false
       required: [id, code, name, percent, fixed]
       properties:
-        id: { type: integer, minimum: 0 }
-        code: { type: string }
-        name: { type: string }
-        percent: { type: number, minimum: 0, maximum: 1 }
-        fixed: { type: number, minimum: 0 }
+        id: { type: integer, minimum: 0, description: Numeric ID used in encrypted metadata. }
+        code: { type: string, description: 'Discount code, empty for no discount.' }
+        name: { type: string, description: Discount name. }
+        percent: { type: number, minimum: 0, maximum: 1, description: Fraction taken off the bill. }
+        fixed: { type: number, minimum: 0, description: 'Fixed reduction in rupiah, applied after percent.' }
     CatalogResponse:
       type: object
       additionalProperties: false

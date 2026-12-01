@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blindcart API reference</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
+<style>
+  body { margin: 0; background: #fff; }
+  .back { display: block; padding: 10px 20px; font: 14px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">&larr; Introduction</a>
+<div id="swagger-ui"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-standalone-preset.js" integrity="sha384-My2aDM4r2Mbm3ybHcubKm9O9U8FEjvF/O5nGvE9YK5dzqOTbWEKa79RPJ1krdMaF" crossorigin="anonymous"></script>
+<script>
+  SwaggerUIBundle({
+    dom_id: '#swagger-ui',
+    urls: [
+      { url: 'openapi.yaml', name: 'Server API' },
+      { url: 'openapi-client.yaml', name: 'Client local API' },
+    ],
+    presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+    layout: 'StandaloneLayout',
+    // Both services run on the reader's own machine, so a public page cannot call them.
+    supportedSubmitMethods: [],
+    validatorUrl: null,
+  })
+</script>
+</body>
+</html>

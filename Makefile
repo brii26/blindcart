@@ -50,5 +50,4 @@ lint:
 api-docs: | .env
 	@addr="$${BLINDCART_DOCS_ADDR:-$$(sed -n 's/^BLINDCART_DOCS_ADDR=//p' .env)}"; \
 	test -n "$$addr" || { echo "missing BLINDCART_DOCS_ADDR (see .env.example)"; exit 1; }; \
-	echo "Swagger UI on http://$$addr"; \
-	docker run --rm -p "$$addr:8080" -e SWAGGER_JSON=/docs/openapi.yaml -v "$(CURDIR)/docs:/docs:ro" swaggerapi/swagger-ui
+	go run ./scripts/docs -out dist/docs -serve "$$addr"
