@@ -64,3 +64,10 @@ func (fakeCrypto) Transact(_ AccountKeys, balance, quantity, metadata []byte, in
 	bill := in.Price*count*in.DiscountFactor - in.FixedDiscount
 	return fakeCiphertext(bill), fakeCiphertext(current - bill), nil
 }
+
+func (fakeCrypto) BatchBills(_ AccountKeys, quantities []byte, _ []catalog.BillInput) ([]byte, error) {
+	if _, err := fakeValue(quantities); err != nil {
+		return nil, err
+	}
+	return quantities, nil
+}

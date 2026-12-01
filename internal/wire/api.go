@@ -56,6 +56,23 @@ type TransactResponse struct {
 	Balance       string `json:"balance"`
 }
 
+type BatchBillItem struct {
+	ProductCode  string `json:"product_code"`
+	DiscountCode string `json:"discount_code"`
+}
+
+type BatchBillsRequest struct {
+	UserID     string          `json:"user_id"`
+	Items      []BatchBillItem `json:"items"`
+	Quantities string          `json:"quantities"`
+}
+
+type BatchBillsResponse struct {
+	UserID string `json:"user_id"`
+	N      int    `json:"n"`
+	Bills  string `json:"bills"`
+}
+
 type Transaction struct {
 	TransactionID string    `json:"transaction_id"`
 	CreatedAt     time.Time `json:"created_at"`

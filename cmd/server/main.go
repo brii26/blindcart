@@ -60,7 +60,7 @@ func run() error {
 		return fmt.Errorf("listen: %w", err)
 	}
 	srv := &http.Server{
-		Handler:           server.NewHandlerWithCatalog(db, fhe.NewServerCrypto(profiles), products),
+		Handler:           server.NewHandlerWithBatchMax(db, fhe.NewServerCrypto(profiles), products, cfg.BatchMax),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("server listening on %s", listener.Addr())

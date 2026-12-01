@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/brii26/blindcart/internal/catalog"
+	"github.com/brii26/blindcart/internal/config"
 	"github.com/brii26/blindcart/internal/store"
 	"github.com/brii26/blindcart/internal/wire"
 )
@@ -17,6 +18,11 @@ func NewHandler(accounts store.Store, crypto Crypto) http.Handler {
 
 // NewHandlerWithCatalog adds transaction handling when the catalog is available.
 func NewHandlerWithCatalog(accounts store.Store, crypto Crypto, products *catalog.Catalog) http.Handler {
+	return NewHandlerWithBatchMax(accounts, crypto, products, config.DefaultBatchMax)
+}
+
+// NewHandlerWithBatchMax configures the server handler with an explicit SIMD batch cap.
+func NewHandlerWithBatchMax(accounts store.Store, crypto Crypto, products *catalog.Catalog, batchMax int) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+wire.APIPrefix+"/balance/{user_id}", checkBalance(accounts))
 	mux.HandleFunc("GET "+wire.APIPrefix+"/transactions/{user_id}", getTransact(accounts))
@@ -27,6 +33,7 @@ func NewHandlerWithCatalog(accounts store.Store, crypto Crypto, products *catalo
 	if products != nil {
 		mux.HandleFunc("GET "+wire.APIPrefix+"/catalog", getCatalog(products))
 		mux.HandleFunc("POST "+wire.APIPrefix+"/transact", transact(accounts, crypto, products))
+		mux.HandleFunc("POST "+wire.APIPrefix+"/bills/batch", batchBills(accounts, crypto, products, batchMax))
 	}
 	mux.HandleFunc("POST "+wire.APIPrefix+"/activate", activate(accounts, crypto))
 	mux.HandleFunc("POST "+wire.APIPrefix+"/topup", topup(accounts, crypto))

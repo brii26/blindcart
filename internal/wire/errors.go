@@ -16,6 +16,7 @@ const (
 	CodeUnknownDiscount          ErrorCode = "UNKNOWN_DISCOUNT"
 	CodeAccountNotFound          ErrorCode = "ACCOUNT_NOT_FOUND"
 	CodeAccountExists            ErrorCode = "ACCOUNT_EXISTS"
+	CodeBatchTooLarge            ErrorCode = "BATCH_TOO_LARGE"
 	CodePayloadTooLarge          ErrorCode = "PAYLOAD_TOO_LARGE"
 	CodeInternal                 ErrorCode = "INTERNAL"
 )
@@ -32,6 +33,7 @@ var errorStatus = map[ErrorCode]int{
 	CodeUnknownDiscount:          http.StatusBadRequest,
 	CodeAccountNotFound:          http.StatusNotFound,
 	CodeAccountExists:            http.StatusConflict,
+	CodeBatchTooLarge:            http.StatusBadRequest,
 	CodePayloadTooLarge:          http.StatusRequestEntityTooLarge,
 	CodeInternal:                 http.StatusInternalServerError,
 }

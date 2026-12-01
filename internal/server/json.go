@@ -90,6 +90,8 @@ func writeCryptoError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, wire.CodeInvalidKey, "Public keys cannot be loaded or do not match the parameters.")
 	case errors.Is(err, ErrUnsupportedParams):
 		writeError(w, http.StatusBadRequest, wire.CodeUnsupportedParams, "The parameters are not an allowed profile.")
+	case errors.Is(err, ErrBatchTooLarge):
+		writeError(w, http.StatusBadRequest, wire.CodeBatchTooLarge, "The batch exceeds the configured item or slot capacity.")
 	default:
 		writeInternalError(w)
 	}
