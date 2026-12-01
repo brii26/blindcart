@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "path": "/api/v1/activate",
+  "request": {
+    "balance": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "format_version": 1,
+    "params": "eyJMb2dOIjoxNCwiTG9nTnRoUm9vdCI6MTUsIlEiOlsxMTUyOTIxNTA0NjA2NzQ4NjczLDQzOTgwNDYx...",
+    "public_key": "AgAAAAAAAAADAAAAAAAAAABAAAAAAAAAuuihnp20tQDiTr/1Lux7ACiNBeSp3EUJ+gwSA8FBCAPT2o21...",
+    "relin_key": "AAAAAAAAAAADAAAAAAAAAAEAAAAAAAAAAgAAAAAAAAADAAAAAAAAAABAAAAAAAAAIVo8Jc9LcQwWSD7O...",
+    "user_id": "audit_user"
+  },
+  "response": {
+    "balance": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "status": "ACTIVE",
+    "user_id": "audit_user"
+  },
+  "status": 201
+}

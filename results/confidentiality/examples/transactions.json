@@ -1,0 +1,16 @@
+{
+  "method": "GET",
+  "path": "/api/v1/transactions/audit_user",
+  "response": {
+    "transactions": [
+      {
+        "bill": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+        "created_at": "2026-12-01T16:55:05.281803253Z",
+        "metadata": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+        "transaction_id": "da888a29-7e3c-4948-86b0-23b37577aeb9"
+      }
+    ],
+    "user_id": "audit_user"
+  },
+  "status": 200
+}
