@@ -1,0 +1,13 @@
+{
+  "method": "POST",
+  "path": "/api/v1/topup",
+  "request": {
+    "amount": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "user_id": "audit_user"
+  },
+  "response": {
+    "balance": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "user_id": "audit_user"
+  },
+  "status": 200
+}

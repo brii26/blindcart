@@ -1,0 +1,17 @@
+{
+  "method": "POST",
+  "path": "/api/v1/transact",
+  "request": {
+    "discount_code": "HEMAT10",
+    "metadata": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "product_code": "P003",
+    "quantity": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "user_id": "audit_user"
+  },
+  "response": {
+    "balance": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "bill": "AXsiUGxhaW50ZXh0TWV0YURhdGEiOnsiU2NhbGUiOnsiVmFsdWUiOiI2Ljg3MTk0NzY3MzYwMDAwMDAw...",
+    "transaction_id": "da888a29-7e3c-4948-86b0-23b37577aeb9"
+  },
+  "status": 201
+}
