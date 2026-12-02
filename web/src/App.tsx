@@ -3,7 +3,8 @@ import { Layout } from './components/Layout'
 import { AppProvider } from './context/AppProvider'
 import { AccountPage } from './pages/AccountPage'
 import { BalancePage } from './pages/BalancePage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { HistoryPage } from './pages/HistoryPage'
+import { ShopPage } from './pages/ShopPage'
 
 export default function App() {
   return (
@@ -14,24 +15,8 @@ export default function App() {
             <Route index element={<Navigate to="/akun" replace />} />
             <Route path="/akun" element={<AccountPage />} />
             <Route path="/saldo" element={<BalancePage />} />
-            <Route
-              path="/belanja"
-              element={
-                <PlaceholderPage
-                  title="Belanja"
-                  description="Pilih produk dan diskon untuk melakukan transaksi terenkripsi."
-                />
-              }
-            />
-            <Route
-              path="/riwayat"
-              element={
-                <PlaceholderPage
-                  title="Riwayat Transaksi"
-                  description="Dekripsi lokal seluruh riwayat transaksi yang tersimpan di server."
-                />
-              }
-            />
+            <Route path="/belanja" element={<ShopPage />} />
+            <Route path="/riwayat" element={<HistoryPage />} />
             <Route path="*" element={<Navigate to="/akun" replace />} />
           </Route>
         </Routes>
