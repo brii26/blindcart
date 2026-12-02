@@ -1,6 +1,9 @@
 import { LocalAPIError } from '../api/local'
 
 const USER_ID_RE = /^[a-z0-9_]{3,32}$/
+const AMOUNT_RE = /^[0-9]+(\.[0-9]{1,2})?$/
+
+export const MAX_ABS_VALUE = 8_000_000
 
 export function validateUserId(value: string): string | null {
   const trimmed = value.trim()
@@ -11,6 +14,42 @@ export function validateUserId(value: string): string | null {
     return 'Gunakan 3–32 karakter huruf kecil (a-z), angka (0-9), atau garis bawah (_).'
   }
   return null
+}
+
+export function validateTopupAmount(
+  raw: string,
+): { value: number; error: null } | { value: null; error: string } {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return { value: null, error: 'Nominal top-up wajib diisi.' }
+  }
+  if (trimmed.startsWith('-')) {
+    return { value: null, error: 'Nominal top-up harus lebih besar dari 0.' }
+  }
+  if (!/^[0-9]+(\.[0-9]+)?$/.test(trimmed)) {
+    return {
+      value: null,
+      error:
+        'Masukkan angka valid menggunakan titik untuk desimal (contoh: 25000.75).',
+    }
+  }
+  if (!AMOUNT_RE.test(trimmed)) {
+    return {
+      value: null,
+      error: 'Nominal top-up maksimal memiliki 2 angka di belakang koma.',
+    }
+  }
+  const num = Number(trimmed)
+  if (!Number.isFinite(num) || num <= 0) {
+    return { value: null, error: 'Nominal top-up harus lebih besar dari 0.' }
+  }
+  if (num > MAX_ABS_VALUE) {
+    return {
+      value: null,
+      error: `Nominal top-up melebihi batas maksimum profil (${formatIDR(MAX_ABS_VALUE)}).`,
+    }
+  }
+  return { value: num, error: null }
 }
 
 export function formatBytes(bytes: number): string {

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { AppProvider } from './context/AppProvider'
 import { AccountPage } from './pages/AccountPage'
+import { BalancePage } from './pages/BalancePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 
 export default function App() {
@@ -12,15 +13,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Navigate to="/akun" replace />} />
             <Route path="/akun" element={<AccountPage />} />
-            <Route
-              path="/saldo"
-              element={
-                <PlaceholderPage
-                  title="Saldo & Top-up"
-                  description="Cek saldo terenkripsi dan tambah saldo dengan CKKS."
-                />
-              }
-            />
+            <Route path="/saldo" element={<BalancePage />} />
             <Route
               path="/belanja"
               element={
