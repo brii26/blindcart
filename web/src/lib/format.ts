@@ -4,6 +4,42 @@ const USER_ID_RE = /^[a-z0-9_]{3,32}$/
 const AMOUNT_RE = /^[0-9]+(\.[0-9]{1,2})?$/
 
 export const MAX_ABS_VALUE = 8_000_000
+export const MAX_QUANTITY = 1_000
+
+export function validateQuantity(
+  raw: string,
+): { value: number; error: null } | { value: null; error: string } {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return { value: null, error: 'Jumlah wajib diisi.' }
+  }
+  if (!/^[0-9]+$/.test(trimmed)) {
+    return {
+      value: null,
+      error: 'Jumlah harus berupa bilangan bulat positif (1–1.000).',
+    }
+  }
+  const num = Number.parseInt(trimmed, 10)
+  if (!Number.isSafeInteger(num) || num < 1 || num > MAX_QUANTITY) {
+    return { value: null, error: 'Jumlah harus antara 1 sampai 1.000.' }
+  }
+  return { value: num, error: null }
+}
+
+export function describeDiscount(percent: number, fixed: number): string {
+  const parts: string[] = []
+  if (percent > 0) {
+    const pct = Math.round(percent * 10000) / 100
+    parts.push(`${pct}%`)
+  }
+  if (fixed > 0) {
+    const whole = Number.isInteger(fixed)
+      ? `Rp${fixed.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`
+      : formatIDR(fixed)
+    parts.push(`-${whole}`)
+  }
+  return parts.length > 0 ? parts.join(', ') : 'Tanpa diskon'
+}
 
 export function validateUserId(value: string): string | null {
   const trimmed = value.trim()
