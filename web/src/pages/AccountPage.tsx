@@ -13,7 +13,24 @@ import {
   UploadIcon,
 } from '../components/Icons'
 import { RequestJsonPanel } from '../components/RequestJsonPanel'
+import { Alert } from '../components/ui/Alert'
+import { Badge, ProfileBadge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card, CardBody, CardHeader } from '../components/ui/Card'
+import { Modal } from '../components/ui/Modal'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Spinner } from '../components/ui/Spinner'
+import { DetailGrid, DetailItem } from '../components/ui/Stat'
+import {
+  controlClass,
+  fieldClass,
+  fieldErrorClass,
+  fieldLabelClass,
+  hintClass,
+} from '../components/ui/styles'
+import { Row, Table, TableBody, Td, Th } from '../components/ui/Table'
 import { useApp } from '../context/appContextDef'
+import { cn } from '../lib/cn'
 import { formatBytes, formatError, validateUserId } from '../lib/format'
 
 const PROFILE_HINTS: Record<string, string> = {
@@ -223,133 +240,114 @@ export function AccountPage() {
   }
 
   return (
-    <div className="stack-md">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Akun &amp; Kunci CKKS</h1>
-          <p className="page-subtitle">
-            Buat akun, aktivasi ke server, serta ekspor dan impor berkas kunci
-            lokal.
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Akun & Kunci CKKS"
+        description="Buat akun, aktivasi ke server, serta ekspor dan impor berkas kunci lokal."
+      >
         {keysDir ? (
-          <span
-            className="badge badge-neutral mono"
-            title={`Direktori keystore: ${keysDir}`}
-          >
+          <Badge tone="neutral" title={`Direktori keystore: ${keysDir}`}>
             {accounts.length} akun lokal
-          </span>
+          </Badge>
         ) : null}
-      </div>
+      </PageHeader>
 
-      {/* Active account card (only shown when an account exists) */}
       {activeAccount ? (
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Akun Aktif</h2>
-            </div>
-            <div className="row">
-              <span className="profile-badge">{activeAccount.profile}</span>
-              <span
-                className={`badge ${
-                  activeAccount.activated ? 'badge-ok' : 'badge-warn'
-                }`}
-              >
+        <Card>
+          <CardHeader title="Akun Aktif">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ProfileBadge profile={activeAccount.profile} />
+              <Badge tone={activeAccount.activated ? 'ok' : 'warn'}>
                 {activeAccount.activated
                   ? 'Aktif di server'
                   : 'Belum diaktivasi'}
-              </span>
+              </Badge>
             </div>
-          </div>
+          </CardHeader>
 
-          <div className="card-body stack-md">
-            <div className="kv-grid">
-              <div className="kv-item">
-                <span className="kv-label">User ID</span>
-                <span className="kv-value mono" style={{ fontWeight: 650 }}>
-                  {activeAccount.user_id}
-                </span>
-              </div>
-              <div className="kv-item">
-                <span className="kv-label">Profil CKKS</span>
-                <span className="kv-value">
-                  {PROFILE_HINTS[activeAccount.profile] ??
-                    activeAccount.profile}
-                </span>
-              </div>
-              <div className="kv-item">
-                <span className="kv-label">Format &amp; Lattigo</span>
-                <span className="kv-value mono">
-                  v{activeAccount.format_version} •{' '}
-                  {activeAccount.lattigo_version || '—'}
-                </span>
-              </div>
-              <div className="kv-item">
-                <span className="kv-label">Server URL</span>
-                <span className="kv-value mono">
-                  {activeAccount.server_url || health?.server_url || '—'}
-                </span>
-              </div>
-              <div className="kv-item" style={{ gridColumn: '1 / -1' }}>
-                <span className="kv-label">Direktori Keystore</span>
-                <span className="kv-value mono">{activeAccount.path}</span>
-              </div>
-            </div>
+          <CardBody className="flex flex-col gap-5">
+            <DetailGrid>
+              <DetailItem label="User ID" valueClassName="font-mono font-[650]">
+                {activeAccount.user_id}
+              </DetailItem>
+              <DetailItem label="Profil CKKS">
+                {PROFILE_HINTS[activeAccount.profile] ?? activeAccount.profile}
+              </DetailItem>
+              <DetailItem label="Format & Lattigo" valueClassName="font-mono">
+                v{activeAccount.format_version} •{' '}
+                {activeAccount.lattigo_version || '—'}
+              </DetailItem>
+              <DetailItem label="Server URL" valueClassName="font-mono">
+                {activeAccount.server_url || health?.server_url || '—'}
+              </DetailItem>
+              <DetailItem
+                label="Direktori Keystore"
+                className="col-span-full"
+                valueClassName="font-mono"
+              >
+                {activeAccount.path}
+              </DetailItem>
+            </DetailGrid>
 
             {!activeAccount.activated ? (
-              <div className="alert alert-info">
-                <KeyIcon size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-                <div className="alert-body row-between">
-                  <div>
-                    <div className="alert-title">Aktivasi ke server toko</div>
-                    <div>
-                      Mengirim <code className="mono">params.bin</code>,{' '}
-                      <code className="mono">public.key</code>,{' '}
-                      <code className="mono">relin.key</code>, dan ciphertext
-                      saldo awal <strong className="tabular">Rp0,00</strong>.
-                    </div>
+              <Alert
+                tone="info"
+                icon={<KeyIcon size={18} className="mt-0.5 shrink-0" />}
+                bodyClassName="flex flex-wrap items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="mb-0.5 font-bold tracking-[-0.01em]">
+                    Aktivasi ke server toko
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => void handleActivate()}
-                    disabled={activating || !health?.server_reachable}
-                  >
-                    {activating ? (
-                      <>
-                        <span className="spinner" />
-                        <span>Mengaktivasi…</span>
-                      </>
-                    ) : (
-                      <span>Aktivasi ({activeAccount.user_id})</span>
-                    )}
-                  </button>
+                  <div>
+                    Mengirim <code className="font-mono">params.bin</code>,{' '}
+                    <code className="font-mono">public.key</code>,{' '}
+                    <code className="font-mono">relin.key</code>, dan ciphertext
+                    saldo awal <strong className="tabular-nums">Rp0,00</strong>.
+                  </div>
                 </div>
-              </div>
+                <Button
+                  variant="primary"
+                  onClick={() => void handleActivate()}
+                  disabled={activating || !health?.server_reachable}
+                >
+                  {activating ? (
+                    <>
+                      <Spinner />
+                      <span>Mengaktivasi…</span>
+                    </>
+                  ) : (
+                    <span>Aktivasi ({activeAccount.user_id})</span>
+                  )}
+                </Button>
+              </Alert>
             ) : null}
 
             {activateError ? (
-              <div className="alert alert-danger" role="alert">
-                <ShieldAlertIcon size={18} style={{ flexShrink: 0 }} />
-                <div className="alert-body">
-                  <div className="alert-title">Aktivasi gagal</div>
-                  <div>{activateError}</div>
-                </div>
-              </div>
+              <Alert
+                tone="danger"
+                role="alert"
+                icon={<ShieldAlertIcon size={18} className="shrink-0" />}
+                title="Aktivasi gagal"
+              >
+                {activateError}
+              </Alert>
             ) : null}
 
             {activateResult &&
             activateResult.user_id === activeAccount.user_id ? (
-              <div className="stack-sm">
-                <div className="alert alert-ok" role="status">
-                  <CheckCircleIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">
-                    Akun{' '}
-                    <strong className="mono">{activateResult.user_id}</strong>{' '}
-                    aktif ({activateResult.status}).
-                  </div>
-                </div>
+              <div className="flex flex-col gap-2.5">
+                <Alert
+                  tone="ok"
+                  role="status"
+                  icon={<CheckCircleIcon size={17} className="shrink-0" />}
+                >
+                  Akun{' '}
+                  <strong className="font-mono">
+                    {activateResult.user_id}
+                  </strong>{' '}
+                  aktif ({activateResult.status}).
+                </Alert>
                 <CiphertextPreview
                   label="Ciphertext Saldo Awal"
                   wireBadge="POST /api/v1/accounts/activate • balance"
@@ -363,72 +361,74 @@ export function AccountPage() {
               </div>
             ) : null}
 
-            {/* Export keys */}
-            <div
-              style={{
-                borderTop: '1px solid var(--border-subtle)',
-                paddingTop: 16,
-              }}
-            >
-              <div className="field-label" style={{ marginBottom: 10 }}>
+            <div className="border-t border-line pt-4">
+              <div className={cn(fieldLabelClass, 'mb-2.5')}>
                 <span>Ekspor Berkas Kunci</span>
-                <span className="field-hint">
+                <span className={hintClass}>
                   Cadangan untuk pemulihan akun lintas sesi
                 </span>
               </div>
 
-              <div className="key-export-grid">
+              <div className="grid grid-cols-1 border-t border-l border-line desk:grid-cols-4">
                 {EXPORT_ITEMS.map(({ kind, filename, desc, sensitive }) => (
                   <div
                     key={kind}
-                    className={`key-tile${sensitive ? ' secret' : ''}`}
+                    className={cn(
+                      'flex flex-col justify-between gap-3 border-r border-b border-line px-4 py-3.5',
+                      sensitive ? 'bg-danger-soft' : 'bg-white',
+                    )}
                   >
                     <div>
-                      <div className="key-tile-name">{filename}</div>
-                      <div className="key-tile-desc">{desc}</div>
+                      <div
+                        className={cn(
+                          'font-mono text-[13px] font-bold',
+                          sensitive ? 'text-danger' : 'text-ink',
+                        )}
+                      >
+                        {filename}
+                      </div>
+                      <div className="mt-1 text-[12px] leading-[1.45] text-ink-secondary">
+                        {desc}
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${
-                        sensitive ? 'btn-danger-outline' : ''
-                      }`}
+                    <Button
+                      size="sm"
+                      variant={sensitive ? 'dangerOutline' : 'default'}
                       onClick={() => handleExportClick(kind, filename)}
                     >
                       <DownloadIcon size={13} />
                       <span>Unduh</span>
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </section>
+          </CardBody>
+        </Card>
       ) : null}
 
-      {/* Create + Import side by side */}
-      <div className="grid-2">
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Buat Akun Baru</h2>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 gap-6 desk:grid-cols-2">
+        <Card>
+          <CardHeader title="Buat Akun Baru" />
 
-          <div className="card-body">
+          <CardBody>
             <form
-              className="form-stack"
+              className="flex flex-col gap-4"
               onSubmit={(e) => void handleCreateAccount(e)}
               noValidate
             >
-              <div className="field">
-                <label className="field-label" htmlFor="create-user-id">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="create-user-id">
                   <span>User ID</span>
-                  <span className="field-hint mono">a-z, 0-9, _ (3–32)</span>
+                  <span className={hintClass}>a-z, 0-9, _ (3–32)</span>
                 </label>
                 <input
                   id="create-user-id"
                   type="text"
-                  className={`input mono${userIdValidation ? ' invalid' : ''}`}
+                  className={cn(
+                    controlClass(Boolean(userIdValidation)),
+                    'font-mono',
+                  )}
                   placeholder="mis. alice"
                   value={newUserId}
                   onChange={(e) => setNewUserId(e.target.value)}
@@ -436,17 +436,17 @@ export function AccountPage() {
                   autoComplete="off"
                 />
                 {userIdValidation ? (
-                  <span className="field-error">{userIdValidation}</span>
+                  <span className={fieldErrorClass}>{userIdValidation}</span>
                 ) : null}
               </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor="create-profile">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="create-profile">
                   <span>Profil CKKS</span>
                 </label>
                 <select
                   id="create-profile"
-                  className="select"
+                  className={controlClass()}
                   value={effectiveProfile}
                   onChange={(e) => setSelectedProfile(e.target.value)}
                   disabled={creating}
@@ -457,34 +457,40 @@ export function AccountPage() {
                     </option>
                   ))}
                 </select>
-                <span className="field-hint">
+                <span className={hintClass}>
                   Pembuatan kunci profil P2 memerlukan beberapa detik.
                 </span>
               </div>
 
               {createError ? (
-                <div className="alert alert-danger" role="alert">
-                  <ShieldAlertIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">{createError}</div>
-                </div>
+                <Alert
+                  tone="danger"
+                  role="alert"
+                  icon={<ShieldAlertIcon size={17} className="shrink-0" />}
+                >
+                  {createError}
+                </Alert>
               ) : null}
 
               {createSuccess ? (
-                <div className="alert alert-ok" role="status">
-                  <CheckCircleIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">{createSuccess}</div>
-                </div>
+                <Alert
+                  tone="ok"
+                  role="status"
+                  icon={<CheckCircleIcon size={17} className="shrink-0" />}
+                >
+                  {createSuccess}
+                </Alert>
               ) : null}
 
-              <div className="row">
-                <button
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
                   type="submit"
-                  className="btn btn-primary"
+                  variant="primary"
                   disabled={creating || Boolean(userIdValidation)}
                 >
                   {creating ? (
                     <>
-                      <span className="spinner" />
+                      <Spinner />
                       <span>Membuat kunci {effectiveProfile}…</span>
                     </>
                   ) : (
@@ -493,33 +499,29 @@ export function AccountPage() {
                       <span>Generate Keys</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </section>
+          </CardBody>
+        </Card>
 
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Impor Kunci Lokal</h2>
-            </div>
-          </div>
+        <Card>
+          <CardHeader title="Impor Kunci Lokal" />
 
-          <div className="card-body">
+          <CardBody>
             <form
-              className="form-stack"
+              className="flex flex-col gap-4"
               onSubmit={(e) => void handleImportAccount(e)}
               noValidate
             >
-              <div className="field">
-                <label className="field-label" htmlFor="import-user-id">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="import-user-id">
                   <span>User ID Tujuan</span>
                 </label>
                 <input
                   id="import-user-id"
                   type="text"
-                  className="input mono"
+                  className={cn(controlClass(), 'font-mono')}
                   placeholder="mis. alice"
                   value={importUserId}
                   onChange={(e) => setImportUserId(e.target.value)}
@@ -528,21 +530,33 @@ export function AccountPage() {
                 />
               </div>
 
-              <div className="file-grid" key={importInputKey}>
+              <div className="grid grid-cols-2 gap-2.5" key={importInputKey}>
                 {EXPORT_ITEMS.map(({ kind, filename }) => {
                   const chosen = importFiles[kind]
                   return (
                     <label
                       key={kind}
-                      className={`file-slot${chosen ? ' selected' : ''}`}
+                      className={cn(
+                        'relative flex cursor-pointer flex-col gap-1 border px-3 py-2.5 transition-colors',
+                        chosen
+                          ? 'border-accent bg-accent-soft'
+                          : 'border-dashed border-line-mid bg-subtle hover:border-ink',
+                      )}
                       title={
                         chosen
                           ? `${chosen.name} (${formatBytes(chosen.size)})`
                           : `Pilih ${filename}`
                       }
                     >
-                      <span className="file-slot-label">{filename}</span>
-                      <span className="file-slot-status">
+                      <span className="font-mono text-[11.5px] font-bold text-ink">
+                        {filename}
+                      </span>
+                      <span
+                        className={cn(
+                          'truncate text-[11.5px]',
+                          chosen ? 'font-mono text-accent' : 'text-ink-muted',
+                        )}
+                      >
                         {chosen
                           ? `${chosen.name} (${formatBytes(chosen.size)})`
                           : 'Pilih berkas…'}
@@ -564,9 +578,10 @@ export function AccountPage() {
                 })}
               </div>
 
-              <label className="checkbox-row">
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-secondary">
                 <input
                   type="checkbox"
+                  className="m-[3px_3px_3px_4px] size-[15px] accent-ink"
                   checked={importOverwrite}
                   onChange={(e) => setImportOverwrite(e.target.checked)}
                   disabled={importing}
@@ -575,24 +590,30 @@ export function AccountPage() {
               </label>
 
               {importError ? (
-                <div className="alert alert-danger" role="alert">
-                  <ShieldAlertIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">{importError}</div>
-                </div>
+                <Alert
+                  tone="danger"
+                  role="alert"
+                  icon={<ShieldAlertIcon size={17} className="shrink-0" />}
+                >
+                  {importError}
+                </Alert>
               ) : null}
 
               {importSuccess ? (
-                <div className="alert alert-ok" role="status">
-                  <CheckCircleIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">{importSuccess}</div>
-                </div>
+                <Alert
+                  tone="ok"
+                  role="status"
+                  icon={<CheckCircleIcon size={17} className="shrink-0" />}
+                >
+                  {importSuccess}
+                </Alert>
               ) : null}
 
-              <div className="row">
-                <button type="submit" className="btn" disabled={importing}>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button type="submit" disabled={importing}>
                   {importing ? (
                     <>
-                      <span className="spinner" />
+                      <Spinner />
                       <span>Memvalidasi &amp; mengimpor…</span>
                     </>
                   ) : (
@@ -601,129 +622,99 @@ export function AccountPage() {
                       <span>Impor Kunci</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </section>
+          </CardBody>
+        </Card>
       </div>
 
-      {/* Local accounts table when > 1 */}
       {accounts.length > 0 ? (
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Daftar Akun di Keystore Lokal</h2>
-              <p className="card-desc mono">{keysDir}</p>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>User ID</th>
-                  <th>Profil</th>
-                  <th>Status</th>
-                  <th>Lattigo</th>
-                  <th className="num">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((acc) => {
-                  const isCurrent = acc.user_id === activeAccount?.user_id
-                  return (
-                    <tr key={acc.user_id}>
-                      <td className="mono" style={{ fontWeight: 650 }}>
-                        {acc.user_id}
-                      </td>
-                      <td>
-                        <span className="profile-badge">{acc.profile}</span>
-                      </td>
-                      <td>
-                        <span
-                          className={`badge ${
-                            acc.activated ? 'badge-ok' : 'badge-warn'
-                          }`}
+        <Card>
+          <CardHeader
+            title="Daftar Akun di Keystore Lokal"
+            description={keysDir}
+            descriptionClassName="font-mono"
+          />
+          <Table>
+            <thead>
+              <tr>
+                <Th>User ID</Th>
+                <Th>Profil</Th>
+                <Th>Status</Th>
+                <Th>Lattigo</Th>
+                <Th numeric>Aksi</Th>
+              </tr>
+            </thead>
+            <TableBody>
+              {accounts.map((acc) => {
+                const isCurrent = acc.user_id === activeAccount?.user_id
+                return (
+                  <Row key={acc.user_id}>
+                    <Td className="font-mono font-[650]">{acc.user_id}</Td>
+                    <Td>
+                      <ProfileBadge profile={acc.profile} />
+                    </Td>
+                    <Td>
+                      <Badge tone={acc.activated ? 'ok' : 'warn'}>
+                        {acc.activated ? 'Aktif' : 'Belum aktivasi'}
+                      </Badge>
+                    </Td>
+                    <Td className="font-mono text-[12px]">
+                      {acc.lattigo_version || '—'}
+                    </Td>
+                    <Td numeric>
+                      {isCurrent ? (
+                        <Badge tone="accent">Dipilih</Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setActiveUserId(acc.user_id)
+                            setActivateResult(null)
+                            setActivateError(null)
+                          }}
                         >
-                          {acc.activated ? 'Aktif' : 'Belum aktivasi'}
-                        </span>
-                      </td>
-                      <td className="mono" style={{ fontSize: 12 }}>
-                        {acc.lattigo_version || '—'}
-                      </td>
-                      <td className="num">
-                        {isCurrent ? (
-                          <span className="badge badge-accent">Dipilih</span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => {
-                              setActiveUserId(acc.user_id)
-                              setActivateResult(null)
-                              setActivateError(null)
-                            }}
-                          >
-                            Pilih Akun
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                          Pilih Akun
+                        </Button>
+                      )}
+                    </Td>
+                  </Row>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </Card>
       ) : null}
 
-      {/* Secret key export confirmation modal */}
       {secretModalOpen && activeAccount ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="secret-modal-title"
-        >
-          <div className="modal-card">
-            <div className="modal-head" id="secret-modal-title">
-              <ShieldAlertIcon size={18} />
-              <span>Peringatan Keamanan — Ekspor secret.key</span>
-            </div>
-            <div className="modal-body stack-sm">
-              <div>
-                Anda akan mengunduh berkas{' '}
-                <strong className="mono">secret.key</strong> milik akun{' '}
-                <strong className="mono">{activeAccount.user_id}</strong>.
-              </div>
-              <div>
-                Siapa pun yang memiliki kunci ini dapat mendekripsi seluruh
-                saldo dan riwayat transaksi akun ini.{' '}
-                <strong>
-                  Jangan pernah membagikan berkas ini atau mengirimkannya ke
-                  server.
-                </strong>
-              </div>
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setSecretModalOpen(false)}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={confirmSecretDownload}
-              >
+        <Modal
+          titleId="secret-modal-title"
+          icon={<ShieldAlertIcon size={18} />}
+          title="Peringatan Keamanan — Ekspor secret.key"
+          actions={
+            <>
+              <Button onClick={() => setSecretModalOpen(false)}>Batal</Button>
+              <Button variant="danger" onClick={confirmSecretDownload}>
                 <DownloadIcon size={14} />
                 <span>Saya Mengerti, Unduh secret.key</span>
-              </button>
-            </div>
+              </Button>
+            </>
+          }
+        >
+          <div>
+            Anda akan mengunduh berkas{' '}
+            <strong className="font-mono">secret.key</strong> milik akun{' '}
+            <strong className="font-mono">{activeAccount.user_id}</strong>.
           </div>
-        </div>
+          <div>
+            Siapa pun yang memiliki kunci ini dapat mendekripsi seluruh saldo
+            dan riwayat transaksi akun ini.{' '}
+            <strong>
+              Jangan pernah membagikan berkas ini atau mengirimkannya ke server.
+            </strong>
+          </div>
+        </Modal>
       ) : null}
     </div>
   )

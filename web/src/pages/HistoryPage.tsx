@@ -8,6 +8,15 @@ import {
   RefreshIcon,
   ShieldAlertIcon,
 } from '../components/Icons'
+import { Alert } from '../components/ui/Alert'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card, CardBody, CardHeader } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Spinner } from '../components/ui/Spinner'
+import { Slot, SlotGrid } from '../components/ui/Stat'
+import { Row, Table, TableBody, Td, Th } from '../components/ui/Table'
 import { useApp } from '../context/appContextDef'
 import { formatError, formatTimestamp } from '../lib/format'
 
@@ -64,257 +73,226 @@ export function HistoryPage() {
     Boolean(activeAccount && activated) && itemsUserId !== userId && !error
 
   return (
-    <div className="stack-md">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Riwayat Transaksi</h1>
-          <p className="page-subtitle">
-            Riwayat didekripsi lokal dari ciphertext metadata dan tagihan
-            server.
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Riwayat Transaksi"
+        description="Riwayat didekripsi lokal dari ciphertext metadata dan tagihan server."
+      >
         {activeAccount && activated ? (
-          <button
-            type="button"
-            className="btn"
+          <Button
             onClick={() => void fetchHistory(userId)}
             disabled={loading || !health?.server_reachable}
           >
-            {loading ? <span className="spinner" /> : <RefreshIcon size={15} />}
+            {loading ? <Spinner /> : <RefreshIcon size={15} />}
             <span>Muat Ulang</span>
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </PageHeader>
 
       <AccountGate requireActivated />
 
       {activeAccount && activated ? (
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Log Transaksi Terdekripsi</h2>
-            </div>
-            <span className="badge badge-neutral tabular">
-              {currentItems.length} transaksi
-            </span>
-          </div>
+        <Card>
+          <CardHeader title="Log Transaksi Terdekripsi">
+            <Badge tone="neutral">
+              <span className="tabular-nums">
+                {currentItems.length} transaksi
+              </span>
+            </Badge>
+          </CardHeader>
 
           {error ? (
-            <div className="card-body">
-              <div className="alert alert-danger" role="alert">
-                <ShieldAlertIcon size={18} style={{ flexShrink: 0 }} />
-                <div className="alert-body">
-                  <div className="alert-title">Gagal memuat riwayat</div>
-                  <div>{error}</div>
-                </div>
-              </div>
-            </div>
+            <CardBody>
+              <Alert
+                tone="danger"
+                role="alert"
+                icon={<ShieldAlertIcon size={18} className="shrink-0" />}
+                title="Gagal memuat riwayat"
+              >
+                {error}
+              </Alert>
+            </CardBody>
           ) : isInitialLoad ? (
-            <div className="empty-state">
-              <span className="spinner" />
+            <EmptyState>
+              <Spinner />
               <div>Mengambil &amp; mendekripsi riwayat transaksi…</div>
-            </div>
+            </EmptyState>
           ) : currentItems.length === 0 ? (
-            <div className="empty-state">
-              <HistoryIcon size={28} style={{ color: 'var(--ink-muted)' }} />
-              <div className="empty-state-title">Belum ada transaksi</div>
+            <EmptyState
+              icon={<HistoryIcon size={28} className="text-ink-muted" />}
+              title="Belum ada transaksi"
+            >
               <div>
                 Transaksi yang Anda lakukan di halaman Belanja akan muncul di
                 sini setelah didekripsi lokal.
               </div>
-            </div>
+            </EmptyState>
           ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Waktu</th>
-                    <th>ID Transaksi</th>
-                    <th>Produk</th>
-                    <th className="num">Qty</th>
-                    <th>Diskon</th>
-                    <th className="num">Tagihan</th>
-                    <th className="num">Detail</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currentItems.map((tx) => {
-                    const isOpen = expandedId === tx.transaction_id
-                    return (
-                      <Fragment key={tx.transaction_id}>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Waktu</Th>
+                  <Th>ID Transaksi</Th>
+                  <Th>Produk</Th>
+                  <Th numeric>Qty</Th>
+                  <Th>Diskon</Th>
+                  <Th numeric>Tagihan</Th>
+                  <Th numeric>Detail</Th>
+                </tr>
+              </thead>
+              <TableBody>
+                {currentItems.map((tx) => {
+                  const isOpen = expandedId === tx.transaction_id
+                  return (
+                    <Fragment key={tx.transaction_id}>
+                      <Row>
+                        <Td className="whitespace-nowrap tabular-nums">
+                          {formatTimestamp(tx.created_at)}
+                        </Td>
+                        <Td
+                          className="font-mono text-[12px] text-ink-secondary"
+                          title={tx.transaction_id}
+                        >
+                          {tx.transaction_id.length > 14
+                            ? `${tx.transaction_id.slice(0, 14)}…`
+                            : tx.transaction_id}
+                        </Td>
+                        <Td>
+                          {tx.product_id_valid ? (
+                            <div>
+                              <span className="mr-1.5 font-mono font-[650]">
+                                {tx.product_code}
+                              </span>
+                              <span>{tx.product_name}</span>
+                            </div>
+                          ) : (
+                            <Badge tone="danger">
+                              ID tidak valid (raw: {tx.product_id_raw})
+                            </Badge>
+                          )}
+                        </Td>
+                        <Td numeric>
+                          {tx.quantity_valid ? (
+                            <span className="font-mono font-semibold">
+                              {tx.quantity}
+                            </span>
+                          ) : (
+                            <Badge tone="danger">
+                              Tidak valid ({tx.quantity_raw})
+                            </Badge>
+                          )}
+                        </Td>
+                        <Td>
+                          {!tx.discount_id_valid ? (
+                            <Badge tone="danger">
+                              ID tidak valid (raw: {tx.discount_id_raw})
+                            </Badge>
+                          ) : tx.discount_code ? (
+                            <Badge tone="accent">{tx.discount_code}</Badge>
+                          ) : (
+                            <span className="text-ink-muted">Tanpa diskon</span>
+                          )}
+                        </Td>
+                        <Td numeric className="font-bold">
+                          {tx.bill.display}
+                        </Td>
+                        <Td numeric>
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              setExpandedId(isOpen ? null : tx.transaction_id)
+                            }
+                            aria-expanded={isOpen}
+                          >
+                            <span>{isOpen ? 'Tutup' : 'Detail'}</span>
+                            <ChevronIcon open={isOpen} size={13} />
+                          </Button>
+                        </Td>
+                      </Row>
+
+                      {isOpen ? (
                         <tr>
                           <td
-                            className="tabular"
-                            style={{ whiteSpace: 'nowrap' }}
+                            colSpan={7}
+                            className="border-b border-line bg-subtle px-5 py-4.5 align-middle"
                           >
-                            {formatTimestamp(tx.created_at)}
-                          </td>
-                          <td
-                            className="mono"
-                            style={{
-                              fontSize: 12,
-                              color: 'var(--ink-secondary)',
-                            }}
-                            title={tx.transaction_id}
-                          >
-                            {tx.transaction_id.length > 14
-                              ? `${tx.transaction_id.slice(0, 14)}…`
-                              : tx.transaction_id}
-                          </td>
-                          <td>
-                            {tx.product_id_valid ? (
-                              <div>
-                                <span
-                                  className="mono"
-                                  style={{ fontWeight: 650, marginRight: 6 }}
-                                >
-                                  {tx.product_code}
+                            <div className="flex flex-col gap-5">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <span className="font-mono text-[12px] text-ink-secondary">
+                                  ID Transaksi: {tx.transaction_id}
                                 </span>
-                                <span>{tx.product_name}</span>
+                                <Badge tone="neutral">
+                                  Vektor Metadata (3 slot)
+                                </Badge>
                               </div>
-                            ) : (
-                              <span className="badge badge-danger">
-                                ID tidak valid (raw: {tx.product_id_raw})
-                              </span>
-                            )}
-                          </td>
-                          <td className="num">
-                            {tx.quantity_valid ? (
-                              <span
-                                className="mono"
-                                style={{ fontWeight: 600 }}
-                              >
-                                {tx.quantity}
-                              </span>
-                            ) : (
-                              <span className="badge badge-danger">
-                                Tidak valid ({tx.quantity_raw})
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            {!tx.discount_id_valid ? (
-                              <span className="badge badge-danger">
-                                ID tidak valid (raw: {tx.discount_id_raw})
-                              </span>
-                            ) : tx.discount_code ? (
-                              <span className="badge badge-accent mono">
-                                {tx.discount_code}
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--ink-muted)' }}>
-                                Tanpa diskon
-                              </span>
-                            )}
-                          </td>
-                          <td className="num" style={{ fontWeight: 700 }}>
-                            {tx.bill.display}
-                          </td>
-                          <td className="num">
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              onClick={() =>
-                                setExpandedId(isOpen ? null : tx.transaction_id)
-                              }
-                              aria-expanded={isOpen}
-                            >
-                              <span>{isOpen ? 'Tutup' : 'Detail'}</span>
-                              <ChevronIcon open={isOpen} size={13} />
-                            </button>
-                          </td>
-                        </tr>
 
-                        {isOpen ? (
-                          <tr className="detail-row">
-                            <td colSpan={7} className="detail-cell">
-                              <div className="stack-md">
-                                <div className="row-between">
-                                  <span
-                                    className="mono"
-                                    style={{
-                                      fontSize: 12,
-                                      color: 'var(--ink-secondary)',
-                                    }}
-                                  >
-                                    ID Transaksi: {tx.transaction_id}
-                                  </span>
-                                  <span className="badge badge-neutral">
-                                    Vektor Metadata (3 slot)
-                                  </span>
-                                </div>
-
-                                <div className="slot-pills">
-                                  <div className="slot-pill">
-                                    <span className="slot-pill-idx">
-                                      Slot 0 • product_id
-                                    </span>
-                                    <span className="slot-pill-main">
-                                      {tx.product_id_valid
-                                        ? `#${tx.product_id} (${tx.product_code} — ${tx.product_name})`
-                                        : 'ID tidak valid'}
-                                    </span>
-                                    <span className="slot-pill-raw">
+                              <SlotGrid columns={3}>
+                                <Slot
+                                  label="Slot 0 • product_id"
+                                  raw={
+                                    <>
                                       mentah:{' '}
                                       {tx.metadata_raw[0] ?? tx.product_id_raw}
-                                    </span>
-                                  </div>
+                                    </>
+                                  }
+                                >
+                                  {tx.product_id_valid
+                                    ? `#${tx.product_id} (${tx.product_code} — ${tx.product_name})`
+                                    : 'ID tidak valid'}
+                                </Slot>
 
-                                  <div className="slot-pill">
-                                    <span className="slot-pill-idx">
-                                      Slot 1 • quantity
-                                    </span>
-                                    <span className="slot-pill-main">
-                                      {tx.quantity_valid
-                                        ? `${tx.quantity}`
-                                        : 'Tidak valid'}
-                                    </span>
-                                    <span className="slot-pill-raw">
+                                <Slot
+                                  label="Slot 1 • quantity"
+                                  raw={
+                                    <>
                                       mentah:{' '}
                                       {tx.metadata_raw[1] ?? tx.quantity_raw}
-                                    </span>
-                                  </div>
+                                    </>
+                                  }
+                                >
+                                  {tx.quantity_valid
+                                    ? `${tx.quantity}`
+                                    : 'Tidak valid'}
+                                </Slot>
 
-                                  <div className="slot-pill">
-                                    <span className="slot-pill-idx">
-                                      Slot 2 • discount_id
-                                    </span>
-                                    <span className="slot-pill-main">
-                                      {tx.discount_id_valid
-                                        ? `#${tx.discount_id} (${tx.discount_code || 'Tanpa diskon'})`
-                                        : 'ID tidak valid'}
-                                    </span>
-                                    <span className="slot-pill-raw">
+                                <Slot
+                                  label="Slot 2 • discount_id"
+                                  raw={
+                                    <>
                                       mentah:{' '}
                                       {tx.metadata_raw[2] ?? tx.discount_id_raw}
-                                    </span>
-                                  </div>
-                                </div>
+                                    </>
+                                  }
+                                >
+                                  {tx.discount_id_valid
+                                    ? `#${tx.discount_id} (${tx.discount_code || 'Tanpa diskon'})`
+                                    : 'ID tidak valid'}
+                                </Slot>
+                              </SlotGrid>
 
-                                <CiphertextPreview
-                                  label="Ciphertext Metadata"
-                                  wireBadge="metadata [product_id, qty, discount_id]"
-                                  ciphertext={tx.metadata_preview}
-                                />
+                              <CiphertextPreview
+                                label="Ciphertext Metadata"
+                                wireBadge="metadata [product_id, qty, discount_id]"
+                                ciphertext={tx.metadata_preview}
+                              />
 
-                                <CiphertextPreview
-                                  label="Ciphertext Tagihan"
-                                  wireBadge="bill"
-                                  decrypted={tx.bill}
-                                  decryptedLabel="Tagihan Terdekripsi"
-                                />
-                              </div>
-                            </td>
-                          </tr>
-                        ) : null}
-                      </Fragment>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                              <CiphertextPreview
+                                label="Ciphertext Tagihan"
+                                wireBadge="bill"
+                                decrypted={tx.bill}
+                                decryptedLabel="Tagihan Terdekripsi"
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  )
+                })}
+              </TableBody>
+            </Table>
           )}
-        </section>
+        </Card>
       ) : null}
     </div>
   )

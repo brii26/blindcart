@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useApp } from '../context/appContextDef'
 import { KeyIcon, ShieldAlertIcon } from './Icons'
+import { Alert } from './ui/Alert'
+import { Spinner } from './ui/Spinner'
+import { buttonClass } from './ui/styles'
+
+const ACTION_BODY = 'flex flex-wrap items-center justify-between gap-3'
 
 interface AccountGateProps {
   requireActivated?: boolean
@@ -11,49 +16,57 @@ export function AccountGate({ requireActivated = true }: AccountGateProps) {
 
   if (loading) {
     return (
-      <div className="alert" role="status">
-        <span className="spinner" />
-        <div className="alert-body">Memuat akun lokal…</div>
-      </div>
+      <Alert role="status" icon={<Spinner />}>
+        Memuat akun lokal…
+      </Alert>
     )
   }
 
   if (!activeAccount) {
     return (
-      <div className="alert alert-warn" role="status">
-        <KeyIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div className="alert-body row-between">
-          <div>
-            <div className="alert-title">Belum ada akun lokal</div>
-            <div>Buat atau impor akun terlebih dahulu di halaman Akun.</div>
+      <Alert
+        tone="warn"
+        role="status"
+        icon={<KeyIcon size={17} className="mt-0.5 shrink-0" />}
+        bodyClassName={ACTION_BODY}
+      >
+        <div>
+          <div className="mb-0.5 font-bold tracking-[-0.01em]">
+            Belum ada akun lokal
           </div>
-          <Link to="/akun" className="btn btn-primary btn-sm">
-            Buka Halaman Akun
-          </Link>
+          <div>Buat atau impor akun terlebih dahulu di halaman Akun.</div>
         </div>
-      </div>
+        <Link
+          to="/akun"
+          className={buttonClass({ variant: 'primary', size: 'sm' })}
+        >
+          Buka Halaman Akun
+        </Link>
+      </Alert>
     )
   }
 
   if (requireActivated && !activeAccount.activated) {
     return (
-      <div className="alert alert-warn" role="status">
-        <ShieldAlertIcon size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-        <div className="alert-body row-between">
-          <div>
-            <div className="alert-title">
-              Akun <code className="mono">{activeAccount.user_id}</code> belum
-              diaktivasi
-            </div>
-            <div>
-              Aktivasi akun di halaman Akun sebelum bertransaksi dengan server.
-            </div>
+      <Alert
+        tone="warn"
+        role="status"
+        icon={<ShieldAlertIcon size={17} className="mt-0.5 shrink-0" />}
+        bodyClassName={ACTION_BODY}
+      >
+        <div>
+          <div className="mb-0.5 font-bold tracking-[-0.01em]">
+            Akun <code className="font-mono">{activeAccount.user_id}</code>{' '}
+            belum diaktivasi
           </div>
-          <Link to="/akun" className="btn btn-sm">
-            Aktivasi Akun
-          </Link>
+          <div>
+            Aktivasi akun di halaman Akun sebelum bertransaksi dengan server.
+          </div>
         </div>
-      </div>
+        <Link to="/akun" className={buttonClass({ size: 'sm' })}>
+          Aktivasi Akun
+        </Link>
+      </Alert>
     )
   }
 

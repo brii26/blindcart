@@ -14,6 +14,21 @@ import {
 } from '../components/Icons'
 import { NegativeBalanceBanner } from '../components/NegativeBalanceBanner'
 import { RequestJsonPanel } from '../components/RequestJsonPanel'
+import { Alert } from '../components/ui/Alert'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card, CardBody, CardHeader } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Spinner } from '../components/ui/Spinner'
+import {
+  controlClass,
+  fieldClass,
+  fieldErrorClass,
+  fieldLabelClass,
+  hintClass,
+} from '../components/ui/styles'
+import { cn } from '../lib/cn'
 import { useApp } from '../context/appContextDef'
 import { formatError, formatIDR, validateTopupAmount } from '../lib/format'
 
@@ -131,30 +146,21 @@ export function BalancePage() {
   }
 
   return (
-    <div className="stack-md">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Saldo &amp; Top-up</h1>
-          <p className="page-subtitle">
-            Periksa saldo terenkripsi dan isi saldo dengan enkripsi CKKS.
-          </p>
-        </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Saldo & Top-up"
+        description="Periksa saldo terenkripsi dan isi saldo dengan enkripsi CKKS."
+      >
         {activeAccount && activated ? (
-          <button
-            type="button"
-            className="btn"
+          <Button
             onClick={() => void fetchBalance(userId)}
             disabled={fetching || !health?.server_reachable}
           >
-            {fetching ? (
-              <span className="spinner" />
-            ) : (
-              <RefreshIcon size={15} />
-            )}
+            {fetching ? <Spinner /> : <RefreshIcon size={15} />}
             <span>Muat Ulang</span>
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </PageHeader>
 
       <AccountGate requireActivated />
 
@@ -164,26 +170,23 @@ export function BalancePage() {
             <NegativeBalanceBanner balance={currentBalance} />
           ) : null}
 
-          {/* Current Balance Card */}
-          <section className="card">
-            <div className="card-header">
-              <div>
-                <h2 className="card-title">Saldo Saat Ini</h2>
-              </div>
-              <span className="badge badge-neutral mono">
+          <Card>
+            <CardHeader title="Saldo Saat Ini">
+              <Badge tone="neutral">
                 {activeAccount.user_id} • {activeAccount.profile}
-              </span>
-            </div>
+              </Badge>
+            </CardHeader>
 
-            <div className="card-body stack-sm">
+            <CardBody className="flex flex-col gap-2.5">
               {fetchError ? (
-                <div className="alert alert-danger" role="alert">
-                  <ShieldAlertIcon size={18} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">
-                    <div className="alert-title">Gagal mengambil saldo</div>
-                    <div>{fetchError}</div>
-                  </div>
-                </div>
+                <Alert
+                  tone="danger"
+                  role="alert"
+                  icon={<ShieldAlertIcon size={18} className="shrink-0" />}
+                  title="Gagal mengambil saldo"
+                >
+                  {fetchError}
+                </Alert>
               ) : null}
 
               {currentBalance ? (
@@ -194,42 +197,39 @@ export function BalancePage() {
                   decryptedLabel="Saldo Terdekripsi"
                 />
               ) : !fetchError ? (
-                <div className="empty-state" style={{ padding: '20px 12px' }}>
-                  <span className="spinner" />
+                <EmptyState compact>
+                  <Spinner />
                   <div>Mengambil &amp; mendekripsi saldo…</div>
-                </div>
+                </EmptyState>
               ) : null}
-            </div>
-          </section>
+            </CardBody>
+          </Card>
 
-          {/* Top-up Form */}
-          <section className="card">
-            <div className="card-header">
-              <div>
-                <h2 className="card-title">Top-up Saldo</h2>
-              </div>
-            </div>
+          <Card>
+            <CardHeader title="Top-up Saldo" />
 
-            <div className="card-body">
+            <CardBody>
               <form
-                className="form-stack"
+                className="flex flex-col gap-4"
                 onSubmit={(e) => void handleTopup(e)}
                 noValidate
               >
-                <div className="field">
-                  <label className="field-label" htmlFor="topup-amount">
+                <div className={fieldClass}>
+                  <label className={fieldLabelClass} htmlFor="topup-amount">
                     <span>Nominal Top-up (IDR)</span>
-                    <span className="field-hint tabular">
+                    <span className={cn(hintClass, 'tabular-nums')}>
                       Maks. Rp8.000.000,00 • maks. 2 desimal
                     </span>
                   </label>
-                  <div className="row" style={{ alignItems: 'stretch' }}>
+                  <div className="flex flex-wrap items-stretch gap-2.5">
                     <input
                       id="topup-amount"
                       type="text"
                       inputMode="decimal"
-                      className={`input mono tabular${showFieldError ? ' invalid' : ''}`}
-                      style={{ flex: '1 1 240px' }}
+                      className={cn(
+                        controlClass(showFieldError),
+                        'flex-[1_1_240px] font-mono tabular-nums',
+                      )}
                       placeholder="Contoh: 50000 atau 25000.75"
                       value={amountInput}
                       onChange={(e) => {
@@ -240,9 +240,9 @@ export function BalancePage() {
                       disabled={submitting}
                       autoComplete="off"
                     />
-                    <button
+                    <Button
                       type="submit"
-                      className="btn btn-primary"
+                      variant="primary"
                       disabled={
                         submitting ||
                         !health?.server_reachable ||
@@ -251,7 +251,7 @@ export function BalancePage() {
                     >
                       {submitting ? (
                         <>
-                          <span className="spinner" />
+                          <Spinner />
                           <span>Mengenkripsi &amp; mengirim…</span>
                         </>
                       ) : (
@@ -260,28 +260,27 @@ export function BalancePage() {
                           <span>Top-up Saldo</span>
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
 
                   {showFieldError ? (
-                    <span className="field-error" role="alert">
+                    <span className={fieldErrorClass} role="alert">
                       {validation.error}
                     </span>
                   ) : validation.value !== null ? (
-                    <span className="field-hint tabular">
+                    <span className={cn(hintClass, 'tabular-nums')}>
                       Nominal yang akan dienkripsi:{' '}
                       <strong>{formatIDR(validation.value)}</strong>
                     </span>
                   ) : null}
                 </div>
 
-                <div className="row" style={{ gap: 8 }}>
-                  <span className="field-hint">Isi cepat:</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={hintClass}>Isi cepat:</span>
                   {TOPUP_PRESETS.map((preset) => (
-                    <button
+                    <Button
                       key={preset.value}
-                      type="button"
-                      className="btn btn-sm"
+                      size="sm"
                       disabled={submitting}
                       onClick={() => {
                         setAmountInput(preset.value)
@@ -290,37 +289,36 @@ export function BalancePage() {
                       }}
                     >
                       {preset.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
 
                 {topupError ? (
-                  <div className="alert alert-danger" role="alert">
-                    <ShieldAlertIcon size={18} style={{ flexShrink: 0 }} />
-                    <div className="alert-body">
-                      <div className="alert-title">Top-up gagal</div>
-                      <div>{topupError}</div>
-                    </div>
-                  </div>
+                  <Alert
+                    tone="danger"
+                    role="alert"
+                    icon={<ShieldAlertIcon size={18} className="shrink-0" />}
+                    title="Top-up gagal"
+                  >
+                    {topupError}
+                  </Alert>
                 ) : null}
               </form>
-            </div>
-          </section>
+            </CardBody>
+          </Card>
 
-          {/* Last Topup Artifact Inspection */}
           {currentLastTopup ? (
-            <section className="card">
-              <div className="card-header">
-                <div>
-                  <h2 className="card-title">Hasil Top-up Terakhir</h2>
-                </div>
-                <span className="badge badge-ok tabular">
+            <Card>
+              <CardHeader title="Hasil Top-up Terakhir">
+                <Badge tone="ok">
                   <CheckCircleIcon size={13} />
-                  <span>+{formatIDR(currentLastTopup.sentAmount)}</span>
-                </span>
-              </div>
+                  <span className="tabular-nums">
+                    +{formatIDR(currentLastTopup.sentAmount)}
+                  </span>
+                </Badge>
+              </CardHeader>
 
-              <div className="card-body stack-md">
+              <CardBody className="flex flex-col gap-5">
                 <CiphertextPreview
                   label="Ciphertext Nominal Dikirim"
                   wireBadge="POST /api/v1/topup • amount"
@@ -340,8 +338,8 @@ export function BalancePage() {
                   data={currentLastTopup.response.request_json}
                   title="Request JSON Top-up"
                 />
-              </div>
-            </section>
+              </CardBody>
+            </Card>
           ) : null}
         </>
       ) : null}

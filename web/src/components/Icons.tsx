@@ -1,4 +1,5 @@
 import type { SVGProps } from 'react'
+import { cn } from '../lib/cn'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number }
 
@@ -146,11 +147,11 @@ export function ChevronIcon({
   return (
     <IconBase
       {...props}
-      style={{
-        transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
-        transition: 'transform 0.15s ease',
-        ...props.style,
-      }}
+      className={cn(
+        'transition-transform duration-150 ease-[ease]',
+        open && 'rotate-180',
+        props.className,
+      )}
     >
       <polyline points="6 9 12 15 18 9" />
     </IconBase>
