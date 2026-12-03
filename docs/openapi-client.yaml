@@ -949,6 +949,58 @@ paths:
                     error:
                       code: INTERNAL
                       message: Remote server unreachable.
+  /local/accounts/{id}/bills/batch:
+    post:
+      operationId: localBatchBills
+      tags:
+      - Transactions
+      summary: BatchBills (SIMD)
+      description: Enkripsi kuantitas batch dalam satu ciphertext, evaluasi tagihan slot-wise di server
+        tanpa mengubah saldo, lalu dekripsi setiap slot dan slot padding.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UserID'
+        example: alice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchBillsLocalRequest'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchBillsLocalResponse'
+        '400':
+          description: INVALID_JSON, INVALID_FIELD, UNKNOWN_PRODUCT, UNKNOWN_DISCOUNT, BATCH_TOO_LARGE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: ACCOUNT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: INTERNAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     UserID:
@@ -1426,3 +1478,106 @@ components:
       properties:
         error:
           $ref: '#/components/schemas/ErrorBody'
+    BatchBillLocalItemRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - product_code
+      - quantity
+      properties:
+        product_code:
+          type: string
+        discount_code:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+    BatchBillsLocalRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchBillLocalItemRequest'
+    BatchBillSlotResult:
+      type: object
+      additionalProperties: false
+      required:
+      - slot
+      - product_code
+      - product_name
+      - discount_code
+      - discount_name
+      - quantity
+      - bill_raw
+      - bill_display
+      - reference_bill
+      - reference_display
+      - abs_error
+      properties:
+        slot:
+          type: integer
+        product_code:
+          type: string
+        product_name:
+          type: string
+        discount_code:
+          type: string
+        discount_name:
+          type: string
+        quantity:
+          type: integer
+        bill_raw:
+          type: string
+        bill_display:
+          type: string
+        reference_bill:
+          type: number
+        reference_display:
+          type: string
+        abs_error:
+          type: number
+    BatchPaddingSlot:
+      type: object
+      additionalProperties: false
+      required:
+      - slot
+      - decrypted_raw
+      properties:
+        slot:
+          type: integer
+        decrypted_raw:
+          type: string
+    BatchBillsLocalResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - user_id
+      - n
+      - quantities_ciphertext
+      - bills_ciphertext
+      - slots
+      - padding_slots
+      - request_json
+      properties:
+        user_id:
+          $ref: '#/components/schemas/UserID'
+        n:
+          type: integer
+        quantities_ciphertext:
+          $ref: '#/components/schemas/CiphertextPreview'
+        bills_ciphertext:
+          $ref: '#/components/schemas/CiphertextPreview'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchBillSlotResult'
+        padding_slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchPaddingSlot'
+        request_json:
+          type: object

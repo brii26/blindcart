@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig(({ command, mode }) => {
-  const plugins = [react()]
+  const plugins = [react(), tailwindcss()]
   if (command === 'build') return { plugins }
 
   const env = loadEnv(

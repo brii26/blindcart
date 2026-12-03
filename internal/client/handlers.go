@@ -558,6 +558,162 @@ func (s *Service) handleTransactions(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Service) handleBatchBills(w http.ResponseWriter, r *http.Request) {
+	userID := r.PathValue("id")
+	if !wire.ValidUserID(userID) {
+		writeLocalError(w, http.StatusBadRequest, wire.CodeInvalidField, "Invalid user ID.")
+		return
+	}
+	var req BatchBillsLocalRequest
+	if !decodeStrictJSON(w, r, &req, func() bool { return len(req.Items) > 0 }) {
+		return
+	}
+	acc, mat, err := keystore.Load(s.keysDir, userID)
+	if err != nil {
+		writeKeystoreError(w, err)
+		return
+	}
+
+	effectiveMax := s.batchMax
+	profileSlots := 0
+	if prof, ok := s.profiles[acc.Profile]; ok && prof.LogN > 0 {
+		profileSlots = 1 << (prof.LogN - 1)
+		if profileSlots < effectiveMax {
+			effectiveMax = profileSlots
+		}
+	}
+	if len(req.Items) > effectiveMax {
+		writeLocalError(w, http.StatusBadRequest, wire.CodeBatchTooLarge, fmt.Sprintf("Batch size %d exceeds maximum %d.", len(req.Items), effectiveMax))
+		return
+	}
+
+	maxAbs := s.maxAbsForProfile(acc.Profile)
+	quantities := make([]float64, len(req.Items))
+	discountCodes := make([]string, len(req.Items))
+	for i, item := range req.Items {
+		if item.ProductCode == "" {
+			writeLocalError(w, http.StatusBadRequest, wire.CodeInvalidField, fmt.Sprintf("Item %d missing product_code.", i))
+			return
+		}
+		qty, err := ParseAndValidateQuantity(item.Quantity, maxAbs)
+		if err != nil {
+			writeLocalError(w, http.StatusBadRequest, wire.CodeInvalidField, fmt.Sprintf("Item %d: %v", i, err))
+			return
+		}
+		quantities[i] = float64(qty)
+		if item.DiscountCode != nil {
+			discountCodes[i] = *item.DiscountCode
+		}
+	}
+	if s.crypto == nil || s.server == nil {
+		writeLocalError(w, http.StatusInternalServerError, wire.CodeInternal, "Client crypto or server adapter unavailable.")
+		return
+	}
+
+	cat, err := s.server.Catalog(r.Context())
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+	_ = keystore.SaveCatalog(s.keysDir, userID, cat)
+
+	products := make([]wire.Product, len(req.Items))
+	discounts := make([]wire.Discount, len(req.Items))
+	wireItems := make([]wire.BatchBillItem, len(req.Items))
+	for i, item := range req.Items {
+		p, err := findProductByCode(cat.Products, item.ProductCode)
+		if err != nil {
+			writeLocalError(w, http.StatusBadRequest, wire.CodeUnknownProduct, "The product code is not in the catalog.")
+			return
+		}
+		d, err := findDiscountByCode(cat.Discounts, discountCodes[i])
+		if err != nil {
+			writeLocalError(w, http.StatusBadRequest, wire.CodeUnknownDiscount, "The discount code is not in the catalog.")
+			return
+		}
+		if d.Fixed > 0 && p.Price*(1-d.Percent) < d.Fixed {
+			writeLocalError(w, http.StatusBadRequest, wire.CodeUnknownDiscount, "The discount does not apply to this product.")
+			return
+		}
+		products[i] = p
+		discounts[i] = d
+		wireItems[i] = wire.BatchBillItem{ProductCode: p.Code, DiscountCode: d.Code}
+	}
+
+	qtyCT, qtyMeta, err := s.crypto.EncryptVector(*mat, quantities)
+	if err != nil {
+		writeLocalError(w, http.StatusInternalServerError, wire.CodeInternal, fmt.Sprintf("Encrypt batch quantities failed: %v", err))
+		return
+	}
+	qtyB64 := base64.StdEncoding.EncodeToString(qtyCT)
+	wireReq := wire.BatchBillsRequest{
+		UserID:     userID,
+		Items:      wireItems,
+		Quantities: qtyB64,
+	}
+	resp, err := s.server.BatchBills(r.Context(), wireReq)
+	if err != nil {
+		writeUpstreamError(w, err)
+		return
+	}
+
+	billBin, err := wire.DecodeB64Strict(resp.Bills)
+	if err != nil {
+		writeLocalError(w, http.StatusInternalServerError, wire.CodeInternal, fmt.Sprintf("Invalid batch bills base64: %v", err))
+		return
+	}
+	n := len(req.Items)
+	paddingCount := 4
+	if profileSlots > 0 && n+paddingCount > profileSlots {
+		paddingCount = profileSlots - n
+	}
+	if paddingCount < 0 {
+		paddingCount = 0
+	}
+	decoded, billMeta, err := s.crypto.DecryptVector(*mat, billBin, n+paddingCount)
+	if err != nil {
+		writeLocalError(w, http.StatusInternalServerError, wire.CodeInternal, fmt.Sprintf("Decrypt batch bills failed: %v", err))
+		return
+	}
+
+	slots := make([]BatchBillSlotResult, n)
+	for i := range n {
+		qtyInt := int(quantities[i])
+		refBill := products[i].Price*float64(qtyInt)*(1-discounts[i].Percent) - discounts[i].Fixed
+		slots[i] = BatchBillSlotResult{
+			Slot:             i,
+			ProductCode:      products[i].Code,
+			ProductName:      products[i].Name,
+			DiscountCode:     discounts[i].Code,
+			DiscountName:     discounts[i].Name,
+			Quantity:         qtyInt,
+			BillRaw:          FormatRawFloat(decoded[i]),
+			BillDisplay:      FormatIDR(decoded[i]),
+			ReferenceBill:    refBill,
+			ReferenceDisplay: FormatIDR(refBill),
+			AbsError:         math.Abs(decoded[i] - refBill),
+		}
+	}
+	paddingSlots := make([]BatchPaddingSlot, 0, paddingCount)
+	for i := n; i < n+paddingCount && i < len(decoded); i++ {
+		paddingSlots = append(paddingSlots, BatchPaddingSlot{
+			Slot:         i,
+			DecryptedRaw: FormatRawFloat(decoded[i]),
+		})
+	}
+
+	abbrevReq, _ := AbbreviateRequestJSON(wireReq)
+	writeJSON(w, http.StatusOK, BatchBillsLocalResponse{
+		UserID:               resp.UserID,
+		N:                    resp.N,
+		QuantitiesCiphertext: BuildPreview(qtyB64, len(qtyCT), qtyMeta),
+		BillsCiphertext:      BuildPreview(resp.Bills, len(billBin), billMeta),
+		Slots:                slots,
+		PaddingSlots:         paddingSlots,
+		RequestJSON:          abbrevReq,
+	})
+}
+
 func (s *Service) resolveCatalogBestEffort(ctx context.Context, userID string) wire.CatalogResponse {
 	if s.server != nil {
 		if cat, err := s.server.Catalog(ctx); err == nil {
