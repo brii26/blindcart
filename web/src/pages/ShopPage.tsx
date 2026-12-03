@@ -17,6 +17,23 @@ import {
 } from '../components/Icons'
 import { NegativeBalanceBanner } from '../components/NegativeBalanceBanner'
 import { RequestJsonPanel } from '../components/RequestJsonPanel'
+import { Alert } from '../components/ui/Alert'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { Card, CardBody, CardHeader } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Spinner } from '../components/ui/Spinner'
+import { Metric, MetricStrip } from '../components/ui/Stat'
+import {
+  controlClass,
+  fieldClass,
+  fieldErrorClass,
+  fieldLabelClass,
+  hintClass,
+} from '../components/ui/styles'
+import { Row, Table, TableBody, Td, Th } from '../components/ui/Table'
+import { cn } from '../lib/cn'
 import { useApp } from '../context/appContextDef'
 import {
   describeDiscount,
@@ -158,28 +175,16 @@ export function ShopPage() {
   }
 
   return (
-    <div className="stack-md">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Belanja</h1>
-          <p className="page-subtitle">
-            Katalog produk dan transaksi terenkripsi CKKS.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => void loadCatalog()}
-          disabled={catalogLoading}
-        >
-          {catalogLoading ? (
-            <span className="spinner" />
-          ) : (
-            <RefreshIcon size={15} />
-          )}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Belanja"
+        description="Katalog produk dan transaksi terenkripsi CKKS."
+      >
+        <Button onClick={() => void loadCatalog()} disabled={catalogLoading}>
+          {catalogLoading ? <Spinner /> : <RefreshIcon size={15} />}
           <span>Muat Ulang</span>
-        </button>
-      </div>
+        </Button>
+      </PageHeader>
 
       <AccountGate requireActivated />
 
@@ -188,92 +193,76 @@ export function ShopPage() {
       ) : null}
 
       {catalogError ? (
-        <div className="alert alert-danger" role="alert">
-          <ShieldAlertIcon size={18} style={{ flexShrink: 0 }} />
-          <div className="alert-body">
-            <div className="alert-title">Gagal memuat katalog toko</div>
-            <div>{catalogError}</div>
-          </div>
-        </div>
+        <Alert
+          tone="danger"
+          role="alert"
+          icon={<ShieldAlertIcon size={18} className="shrink-0" />}
+          title="Gagal memuat katalog toko"
+        >
+          {catalogError}
+        </Alert>
       ) : null}
 
-      <div className="grid-2" style={{ alignItems: 'start' }}>
-        {/* Product Catalog Table */}
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Katalog Produk</h2>
-            </div>
+      <div className="grid grid-cols-1 items-start gap-6 desk:grid-cols-2">
+        <Card>
+          <CardHeader title="Katalog Produk">
             {catalog ? (
-              <span className="badge badge-neutral">
-                {catalog.products.length} produk
-              </span>
+              <Badge tone="neutral">{catalog.products.length} produk</Badge>
             ) : null}
-          </div>
+          </CardHeader>
 
           {catalogLoading && !catalog ? (
-            <div className="empty-state">
-              <span className="spinner" />
+            <EmptyState>
+              <Spinner />
               <div>Memuat katalog dari server…</div>
-            </div>
+            </EmptyState>
           ) : catalog && catalog.products.length > 0 ? (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Kode</th>
-                    <th>Produk</th>
-                    <th className="num">Harga Satuan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalog.products.map((p) => {
-                    const isSelected = p.code === productCode
-                    return (
-                      <tr
-                        key={p.code}
-                        className={`clickable${isSelected ? ' selected' : ''}`}
-                        onClick={() => setProductCode(p.code)}
-                      >
-                        <td className="mono" style={{ fontWeight: 650 }}>
-                          {p.code}
-                        </td>
-                        <td>{p.name}</td>
-                        <td className="num" style={{ fontWeight: 600 }}>
-                          {formatIDR(p.price)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Kode</Th>
+                  <Th>Produk</Th>
+                  <Th numeric>Harga Satuan</Th>
+                </tr>
+              </thead>
+              <TableBody>
+                {catalog.products.map((p) => (
+                  <Row
+                    key={p.code}
+                    clickable
+                    selected={p.code === productCode}
+                    onClick={() => setProductCode(p.code)}
+                  >
+                    <Td className="font-mono font-[650]">{p.code}</Td>
+                    <Td>{p.name}</Td>
+                    <Td numeric className="font-semibold">
+                      {formatIDR(p.price)}
+                    </Td>
+                  </Row>
+                ))}
+              </TableBody>
+            </Table>
           ) : (
-            <div className="empty-state">Katalog produk kosong.</div>
+            <EmptyState>Katalog produk kosong.</EmptyState>
           )}
-        </section>
+        </Card>
 
-        {/* Purchase Form */}
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Formulir Pembelian</h2>
-            </div>
-          </div>
+        <Card>
+          <CardHeader title="Formulir Pembelian" />
 
-          <div className="card-body">
+          <CardBody>
             <form
-              className="form-stack"
+              className="flex flex-col gap-4"
               onSubmit={(e) => void handleSubmit(e)}
               noValidate
             >
-              <div className="field">
-                <label className="field-label" htmlFor="shop-product">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="shop-product">
                   <span>Produk</span>
                 </label>
                 <select
                   id="shop-product"
-                  className="select"
+                  className={controlClass()}
                   value={productCode}
                   onChange={(e) => setProductCode(e.target.value)}
                   disabled={submitting || !catalog}
@@ -286,10 +275,10 @@ export function ShopPage() {
                 </select>
               </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor="shop-qty">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="shop-qty">
                   <span>Kuantitas</span>
-                  <span className="field-hint tabular">
+                  <span className={cn(hintClass, 'tabular-nums')}>
                     Bilangan bulat 1–1.000
                   </span>
                 </label>
@@ -299,7 +288,10 @@ export function ShopPage() {
                   min={1}
                   max={1000}
                   step={1}
-                  className={`input mono tabular${showQtyError ? ' invalid' : ''}`}
+                  className={cn(
+                    controlClass(showQtyError),
+                    'font-mono tabular-nums',
+                  )}
                   value={qtyInput}
                   onChange={(e) => {
                     setQtyInput(e.target.value)
@@ -309,19 +301,19 @@ export function ShopPage() {
                   disabled={submitting}
                 />
                 {showQtyError ? (
-                  <span className="field-error" role="alert">
+                  <span className={fieldErrorClass} role="alert">
                     {qtyCheck.error}
                   </span>
                 ) : null}
               </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor="shop-discount">
+              <div className={fieldClass}>
+                <label className={fieldLabelClass} htmlFor="shop-discount">
                   <span>Kode Diskon</span>
                 </label>
                 <select
                   id="shop-discount"
-                  className="select"
+                  className={controlClass()}
                   value={discountCode}
                   onChange={(e) => setDiscountCode(e.target.value)}
                   disabled={submitting || !catalog}
@@ -337,27 +329,24 @@ export function ShopPage() {
                     ))}
                 </select>
                 {discountInapplicable ? (
-                  <span className="field-error">
+                  <span className={fieldErrorClass}>
                     Potongan tetap diskon ini melebihi harga produk terpilih.
                   </span>
                 ) : null}
               </div>
 
-              {/* Local reference box */}
-              <div className="ref-box">
-                <div className="ref-box-kicker">
+              <div className="flex flex-col gap-1.5 border border-l-4 border-ink border-l-accent bg-subtle px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-semibold tracking-[0.06em] text-ink-secondary uppercase">
                   <span>Estimasi Tagihan Plaintext</span>
-                  <span className="badge badge-accent">
-                    Acuan lokal, tidak dikirim
-                  </span>
+                  <Badge tone="accent">Acuan lokal, tidak dikirim</Badge>
                 </div>
-                <div className="ref-box-value">
+                <div className="text-[24px] font-bold tracking-[-0.03em] text-ink tabular-nums">
                   {referenceEstimate !== null
                     ? formatIDR(referenceEstimate)
                     : '—'}
                 </div>
                 {selectedProduct && qtyCheck.value !== null ? (
-                  <div className="field-hint mono" style={{ fontSize: 11.5 }}>
+                  <div className="text-[11.5px] text-ink-muted">
                     {formatIDR(selectedProduct.price)} × {qtyCheck.value}
                     {selectedDiscount && selectedDiscount.percent > 0
                       ? ` × (1 − ${selectedDiscount.percent})`
@@ -370,15 +359,18 @@ export function ShopPage() {
               </div>
 
               {submitError ? (
-                <div className="alert alert-danger" role="alert">
-                  <ShieldAlertIcon size={17} style={{ flexShrink: 0 }} />
-                  <div className="alert-body">{submitError}</div>
-                </div>
+                <Alert
+                  tone="danger"
+                  role="alert"
+                  icon={<ShieldAlertIcon size={17} className="shrink-0" />}
+                >
+                  {submitError}
+                </Alert>
               ) : null}
 
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={
                   submitting ||
                   !activeAccount ||
@@ -391,7 +383,7 @@ export function ShopPage() {
               >
                 {submitting ? (
                   <>
-                    <span className="spinner" />
+                    <Spinner />
                     <span>Memproses transaksi…</span>
                   </>
                 ) : (
@@ -400,58 +392,50 @@ export function ShopPage() {
                     <span>Kirim Transaksi</span>
                   </>
                 )}
-              </button>
+              </Button>
             </form>
-          </div>
-        </section>
+          </CardBody>
+        </Card>
       </div>
 
-      {/* Transaction Result */}
       {currentLastTx ? (
-        <section className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Hasil Transaksi Terakhir</h2>
-              <p className="card-desc">
+        <Card>
+          <CardHeader
+            title="Hasil Transaksi Terakhir"
+            description={
+              <>
                 ID Transaksi:{' '}
-                <code className="mono">{currentLastTx.transaction_id}</code> •{' '}
-                {currentLastTx.product_code} × {currentLastTx.quantity}
+                <code className="font-mono">
+                  {currentLastTx.transaction_id}
+                </code>{' '}
+                • {currentLastTx.product_code} × {currentLastTx.quantity}
                 {currentLastTx.discount_code
                   ? ` • Diskon ${currentLastTx.discount_code}`
                   : ' • Tanpa diskon'}
-              </p>
-            </div>
-            <span className="badge badge-ok">
+              </>
+            }
+          >
+            <Badge tone="ok">
               <CheckCircleIcon size={13} />
               <span>Transaksi tercatat</span>
-            </span>
-          </div>
+            </Badge>
+          </CardHeader>
 
-          <div className="card-body stack-md">
-            <div className="metric-strip">
-              <div className="metric-cell">
-                <span className="metric-cell-label">Tagihan Terdekripsi</span>
-                <span className="metric-cell-val">
-                  {currentLastTx.bill.display}
-                </span>
-              </div>
-              <div className="metric-cell">
-                <span className="metric-cell-label">
-                  Acuan Lokal (Plaintext)
-                </span>
-                <span className="metric-cell-val">
-                  {currentLastTx.reference_display}
-                </span>
-              </div>
-              <div className="metric-cell">
-                <span className="metric-cell-label">
-                  Galat Absolut |CKKS − Acuan|
-                </span>
-                <span className="metric-cell-val mono">
-                  {formatScientificError(currentLastTx.abs_error)}
-                </span>
-              </div>
-            </div>
+          <CardBody className="flex flex-col gap-5">
+            <MetricStrip>
+              <Metric label="Tagihan Terdekripsi">
+                {currentLastTx.bill.display}
+              </Metric>
+              <Metric label="Acuan Lokal (Plaintext)">
+                {currentLastTx.reference_display}
+              </Metric>
+              <Metric
+                label="Galat Absolut |CKKS − Acuan|"
+                valueClassName="font-mono"
+              >
+                {formatScientificError(currentLastTx.abs_error)}
+              </Metric>
+            </MetricStrip>
 
             <CiphertextPreview
               label="Ciphertext Tagihan"
@@ -471,8 +455,8 @@ export function ShopPage() {
               data={currentLastTx.request_json}
               title="Request JSON Transaksi"
             />
-          </div>
-        </section>
+          </CardBody>
+        </Card>
       ) : null}
     </div>
   )
