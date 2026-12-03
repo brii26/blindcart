@@ -254,6 +254,17 @@ func (s *Service) handleImportAccount(w http.ResponseWriter, r *http.Request) {
 		writeKeystoreError(w, err)
 		return
 	}
+	if s.server != nil {
+		if _, checkErr := s.server.CheckBalance(r.Context(), userID); checkErr == nil {
+			if markErr := keystore.MarkActivated(s.keysDir, userID, s.serverURL()); markErr == nil {
+				acc.Activated = true
+				acc.ServerURL = s.serverURL()
+			}
+			if cat, catErr := s.server.Catalog(r.Context()); catErr == nil {
+				_ = keystore.SaveCatalog(s.keysDir, userID, cat)
+			}
+		}
+	}
 	dir, _ := keystore.AccountDir(s.keysDir, userID)
 	writeJSON(w, http.StatusCreated, ImportLocalResponse{
 		Account: AccountItem{Account: *acc, Path: dir},
@@ -266,7 +277,7 @@ func (s *Service) handleBalance(w http.ResponseWriter, r *http.Request) {
 		writeLocalError(w, http.StatusBadRequest, wire.CodeInvalidField, "Invalid user ID.")
 		return
 	}
-	_, mat, err := keystore.Load(s.keysDir, userID)
+	acc, mat, err := keystore.Load(s.keysDir, userID)
 	if err != nil {
 		writeKeystoreError(w, err)
 		return
@@ -279,6 +290,9 @@ func (s *Service) handleBalance(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeUpstreamError(w, err)
 		return
+	}
+	if !acc.Activated {
+		_ = keystore.MarkActivated(s.keysDir, userID, s.serverURL())
 	}
 	decBal, err := s.decryptScalarB64(*mat, resp.Balance)
 	if err != nil {
