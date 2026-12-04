@@ -8,7 +8,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		log.Fatal("usage: bench <accuracy|perf>")
+		log.Fatal("usage: bench <accuracy|perf|simd>")
 	}
 	switch os.Args[1] {
 	case "accuracy":
@@ -19,7 +19,11 @@ func main() {
 		if err := runPerf(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+	case "simd":
+		if err := runSIMD(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
 	default:
-		log.Fatalf("unknown subcommand %q (expected: accuracy, perf)", os.Args[1])
+		log.Fatalf("unknown subcommand %q (expected: accuracy, perf, simd)", os.Args[1])
 	}
 }

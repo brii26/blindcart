@@ -122,6 +122,17 @@ func (a *localAPI) transactions(t *testing.T, userID string) client.Transactions
 	return out
 }
 
+func (a *localAPI) batchBills(t *testing.T, userID string, items []client.BatchBillLocalItemRequest) client.BatchBillsLocalResponse {
+	t.Helper()
+	raw, err := json.Marshal(client.BatchBillsLocalRequest{Items: items})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out client.BatchBillsLocalResponse
+	a.doJSON(t, http.MethodPost, "/local/accounts/"+userID+"/bills/batch", raw, http.StatusOK, &out)
+	return out
+}
+
 func (a *localAPI) exportFile(t *testing.T, userID, kind string) ([]byte, string) {
 	t.Helper()
 	res, err := a.http.Get(a.baseURL + "/local/accounts/" + userID + "/export/" + kind)

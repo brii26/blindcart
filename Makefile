@@ -1,4 +1,4 @@
-.PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench analyze dist clean fmt lint
+.PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench simd analyze dist clean fmt lint
 export GOTOOLCHAIN := go1.27.4
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -35,6 +35,9 @@ accuracy:
 
 bench:
 	go run ./cmd/bench perf --profile all --runs 30 --warmup 5
+
+simd:
+	go run ./cmd/bench simd --profile all --runs 30 --warmup 5
 
 analyze:
 	@echo "TODO: $@ is not implemented yet"
