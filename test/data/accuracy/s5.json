@@ -1,0 +1,554 @@
+{
+  "name": "S5",
+  "description": "100 fixed-seed ops across all discount types including negative balance",
+  "ops": [
+    {
+      "op": "topup",
+      "amount": "150000"
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "HEMAT10",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "33054.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "SETENGAH",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "75621.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "HEMAT10",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "POTONG500",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "HEMAT10",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "HEMAT10",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "SETENGAH",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "HEMAT10",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "41437.25"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "COMBO",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "94971.99"
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "HEMAT10",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "46622.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "HEMAT10",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "POTONG500",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "69782.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 4
+    },
+    {
+      "op": "topup",
+      "amount": "105180.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "COMBO",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "67759.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "POTONG500",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "SETENGAH",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "SETENGAH",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "18273.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "POTONG500",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "COMBO",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "119469.25"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "COMBO",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "COMBO",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "25165.99"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "HEMAT10",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "SETENGAH",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "39197"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "68900.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "COMBO",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "114230"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "SETENGAH",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "HEMAT10",
+      "quantity": 3
+    },
+    {
+      "op": "topup",
+      "amount": "29631.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "POTONG500",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "SETENGAH",
+      "quantity": 4
+    },
+    {
+      "op": "topup",
+      "amount": "78382.99"
+    },
+    {
+      "op": "topup",
+      "amount": "43509.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "SETENGAH",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "114281"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "POTONG500",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "COMBO",
+      "quantity": 4
+    },
+    {
+      "op": "topup",
+      "amount": "103307.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "POTONG500",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "COMBO",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "111737.99"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "SETENGAH",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "POTONG500",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "109311.25"
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "HEMAT10",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "14300.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "POTONG500",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "SETENGAH",
+      "quantity": 4
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "topup",
+      "amount": "97980.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "POTONG500",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P004",
+      "discount_code": "",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "POTONG500",
+      "quantity": 4
+    },
+    {
+      "op": "topup",
+      "amount": "100749.75"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "POTONG500",
+      "quantity": 3
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "topup",
+      "amount": "57937.50"
+    },
+    {
+      "op": "transact",
+      "product_code": "P003",
+      "discount_code": "",
+      "quantity": 1
+    },
+    {
+      "op": "transact",
+      "product_code": "P002",
+      "discount_code": "SETENGAH",
+      "quantity": 2
+    },
+    {
+      "op": "transact",
+      "product_code": "P001",
+      "discount_code": "HEMAT10",
+      "quantity": 4
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "S4",
+  "description": "20 mixed topups and transactions across all discount types",
+  "ops": [
+    { "op": "topup", "amount": "500000" },
+    { "op": "transact", "product_code": "P001", "discount_code": "COMBO", "quantity": 2 },
+    { "op": "transact", "product_code": "P002", "discount_code": "HEMAT10", "quantity": 3 },
+    { "op": "transact", "product_code": "P003", "discount_code": "POTONG500", "quantity": 2 },
+    { "op": "transact", "product_code": "P004", "discount_code": "SETENGAH", "quantity": 2 },
+    { "op": "topup", "amount": "150000.75" },
+    { "op": "transact", "product_code": "P001", "discount_code": "", "quantity": 3 },
+    { "op": "transact", "product_code": "P003", "discount_code": "COMBO", "quantity": 4 },
+    { "op": "transact", "product_code": "P002", "discount_code": "POTONG500", "quantity": 1 },
+    { "op": "transact", "product_code": "P004", "discount_code": "HEMAT10", "quantity": 2 },
+    { "op": "topup", "amount": "4100000" },
+    { "op": "transact", "product_code": "P005", "discount_code": "COMBO", "quantity": 1 },
+    { "op": "transact", "product_code": "P001", "discount_code": "SETENGAH", "quantity": 5 },
+    { "op": "transact", "product_code": "P002", "discount_code": "", "quantity": 2 },
+    { "op": "topup", "amount": "80000.25" },
+    { "op": "transact", "product_code": "P003", "discount_code": "SETENGAH", "quantity": 2 },
+    { "op": "transact", "product_code": "P004", "discount_code": "COMBO", "quantity": 1 },
+    { "op": "transact", "product_code": "P001", "discount_code": "POTONG500", "quantity": 2 },
+    { "op": "transact", "product_code": "P002", "discount_code": "HEMAT10", "quantity": 4 },
+    { "op": "transact", "product_code": "P003", "discount_code": "", "quantity": 1 }
+  ]
+}
