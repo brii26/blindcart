@@ -33,7 +33,10 @@ e2e scenarios:
 accuracy:
 	go run ./cmd/bench accuracy --profile all
 
-bench analyze:
+bench:
+	go run ./cmd/bench perf --profile all --runs 30 --warmup 5
+
+analyze:
 	@echo "TODO: $@ is not implemented yet"
 
 dist:
