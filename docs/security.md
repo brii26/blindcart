@@ -1,29 +1,29 @@
-# Analisis Keamanan
+# Security Analysis
 
-Dokumen ini membahas keamanan rancangan Blindcart. Hasil uji merujuk berkas di folder [`results/`](../results). Pernyataan tanpa rujukan uji berasal dari pembacaan kode atau dari sumber yang disebut. Hal yang belum diuji ditandai **belum diuji**.
+This document explains what blindcart protects, from whom, and the evidence for each claim. Test results point to files under [`results/`](../results). Statements without a test reference come from reading the code or from the named source. Anything that was not tried is marked **not tested**.
 
-| Bagian | Penanggung jawab |
+| Section | Owner |
 | --- | --- |
-| 1 Model ancaman, 3 Kerahasiaan terhadap server, 4 Metadata, 7 Integritas, 8 Replay dan rollback, 9 Validasi format | Brian |
-| 2 Pengaruh parameter, 6 Keterbatasan aproksimasi | Frederiko |
-| 5 Risiko kunci rahasia | Darrel |
-| 10 Rekomendasi | Bersama |
+| 1 Threat model, 3 Confidentiality from the server, 4 Metadata, 7 Integrity, 8 Replay and rollback, 9 Format validation | Brian |
+| 2 Effect of parameters, 6 Approximation limits | Frederiko |
+| 5 Secret key risks | Darrel |
+| 10 Recommendations | Everyone |
 
-## Sumber bukti
+## Evidence
 
-| Kode | Isi | Berkas |
+| ID | Content | File |
 | --- | --- | --- |
-| U03 | Isolasi antarpengguna | [`results/security/U03.json`](../results/security/U03.json) |
-| U06 | Saldo tidak mencukupi | [`results/security/U06.json`](../results/security/U06.json) |
-| U07 | Batas kedalaman perkalian | [`results/security/U07.json`](../results/security/U07.json) |
-| U08 | Muatan dan ciphertext tidak valid | [`results/security/U08.json`](../results/security/U08.json) |
-| U09 | Relinearization key dari pasangan lain | [`results/security/U09.json`](../results/security/U09.json) |
-| SEC | Replay, rollback, klien tidak jujur, origin asing | [`results/security/SEC.json`](../results/security/SEC.json) |
-| Audit | Batas kerahasiaan | [`results/confidentiality.md`](../results/confidentiality.md) |
-| Akurasi | Galat 5 rangkaian transaksi | [`results/accuracy/summary.csv`](../results/accuracy/summary.csv) |
-| Performa | Latensi dan ukuran artefak | [`results/analysis/perf_table.md`](../results/analysis/perf_table.md), [`results/analysis/size_table.md`](../results/analysis/size_table.md) |
+| U03 | Isolation between users | [`results/security/U03.json`](../results/security/U03.json) |
+| U06 | Insufficient balance | [`results/security/U06.json`](../results/security/U06.json) |
+| U07 | Multiplicative depth limit | [`results/security/U07.json`](../results/security/U07.json) |
+| U08 | Invalid payloads and ciphertexts | [`results/security/U08.json`](../results/security/U08.json) |
+| U09 | Relinearization key from another key pair | [`results/security/U09.json`](../results/security/U09.json) |
+| SEC | Replay, rollback, dishonest client, foreign origin | [`results/security/SEC.json`](../results/security/SEC.json) |
+| Audit | Confidentiality boundary | [`results/confidentiality.md`](../results/confidentiality.md) |
+| Accuracy | Error over 5 transaction series | [`results/accuracy/summary.csv`](../results/accuracy/summary.csv) |
+| Performance | Latency and artifact sizes | [`results/analysis/perf_table.md`](../results/analysis/perf_table.md), [`results/analysis/size_table.md`](../results/analysis/size_table.md) |
 
-Laporan skenario dibuat ulang dengan perintah berikut. Hasilnya tertulis di `results/scenarios/`, dan salinan yang dikutip di sini ada di `results/security/`. Angka acak seperti hasil dekripsi dengan kunci salah akan berbeda di tiap eksekusi.
+The scenario reports are regenerated with the commands below. They are written to `results/scenarios/`, and the copies cited here are in `results/security/`. Random values, such as the result of decrypting with the wrong key, differ on every run.
 
 ```bash
 go test -count=1 -tags e2e ./test/e2e/...
@@ -37,209 +37,227 @@ go run ./cmd/fhelab wrong-rlk
 go run ./cmd/fhelab depth
 ```
 
-## 1. Model ancaman
+## 1. Threat model
 
-Server diasumsikan **honest-but-curious**: ia menjalankan perhitungan dengan benar, tetapi boleh mencoba mempelajari data pengguna dari apa yang diterimanya.
+The server is assumed to be **honest-but-curious**: it computes correctly, but may try to learn about users from what it receives.
 
-| Sifat | Dilindungi? | Keterangan |
+```mermaid
+flowchart LR
+  subgraph DEV["User device (trusted)"]
+    GUI["Web GUI"]
+    CLI["Local client<br/>secret.key, encrypt, decrypt"]
+    GUI --> CLI
+  end
+
+  subgraph SRV["Server (honest-but-curious)"]
+    API["REST API<br/>evaluates ciphertexts"]
+    DB[("SQLite<br/>public keys and ciphertexts")]
+    API --> DB
+  end
+
+  CLI -- "params, public key, relinearization key,<br/>ciphertexts, product and discount codes" --> API
+  API -- "ciphertexts" --> CLI
+```
+
+| Property | Protected? | Notes |
 | --- | --- | --- |
-| Kerahasiaan saldo, nominal topup, kuantitas, tagihan, metadata | Ya, oleh CKKS | Server hanya melihat ciphertext (Audit) |
-| Autentikasi pengirim | Tidak | Server tidak meminta bukti identitas, cukup `user_id` |
-| Integritas ciphertext | Tidak | U03, U08, SEC |
-| Kebenaran perhitungan server | Tidak | Klien tidak bisa membuktikan server menghitung dengan benar |
-| Kesegaran data (anti replay dan rollback) | Tidak | SEC |
-| Kerahasiaan metadata (produk, diskon, waktu) | Tidak | Lihat bagian 4 |
-| Ketersediaan | Di luar cakupan | Tidak ada pembatasan laju request |
+| Confidentiality of balance, topup amount, quantity, bill, metadata | Yes, by CKKS | The server only sees ciphertexts (Audit) |
+| Sender authentication | No | The server asks for no proof of identity, a `user_id` is enough |
+| Ciphertext integrity | No | U03, U08, SEC |
+| Correctness of the server's computation | No | The client cannot prove that the server computed correctly |
+| Data freshness (anti replay and rollback) | No | SEC |
+| Confidentiality of metadata (product, discount, time) | No | See section 4 |
+| Availability | Out of scope | No request rate limit |
 
-Karena server tidak mengautentikasi pengirim, siapa pun yang dapat menjangkau server dan mengetahui `user_id` bisa mengambil ciphertext akun itu dan mengirim Topup. Server berjalan tanpa TLS. Alamat bawaannya `127.0.0.1:8080`, tetapi bisa diubah ke alamat jaringan. Pemakaian di luar satu mesin memerlukan TLS dan autentikasi.
+Because the server does not authenticate the sender, anyone who can reach it and knows a `user_id` can fetch that account's ciphertexts and send a Topup. The server runs without TLS. Its default address is `127.0.0.1:8080`, but it can be changed to a network address. Use beyond a single machine requires TLS and authentication.
 
-## 2. Pengaruh parameter
+## 2. Effect of parameters
 
 | Parameter | P1 | P2 |
 | --- | --- | --- |
-| Derajat polinomial `N` | 16384 | 32768 |
+| Polynomial degree `N` | 16384 | 32768 |
 | `log_q` | 60, 42, 42 | 60, 42, 42, 42 |
 | `log_p` | 60 | 60, 60 |
 | `log(QP)` | 204 | 306 |
-| Batas `log(QP)` untuk 128 bit | 438 | 881 |
-| Skala `Δ` | 2^36 | 2^36 |
-| Kedalaman perkalian | 2 | 3 |
+| `log(QP)` limit for 128 bit | 438 | 881 |
+| Scale `Δ` | 2^36 | 2^36 |
+| Multiplicative depth | 2 | 3 |
 
-Batas 128 bit klasik diambil dari *Homomorphic Encryption Standard* v1.1 (Albrecht dkk.) untuk kunci ternary:
+The 128 bit classical limits come from the *Homomorphic Encryption Standard* v1.1 (Albrecht et al.) for ternary keys:
 
 | `N` | 4096 | 8192 | 16384 | 32768 |
 | --- | --- | --- | --- | --- |
-| `log(QP)` maksimum | 109 | 218 | 438 | 881 |
+| Maximum `log(QP)` | 109 | 218 | 438 | 881 |
 
-Distribusi kunci rahasia (ternary) dan galat (Gaussian, σ = 3,2) memakai bawaan Lattigo. Keamanan bersandar pada kesulitan masalah **Ring Learning With Errors (RLWE)**: untuk `N` tetap, `QP` yang lebih besar menurunkan keamanan, dan `N` yang lebih besar menaikkannya. Kedua profil berada jauh di bawah batas. Estimasi dengan *lattice estimator* **belum dilakukan**.
+The secret key distribution (ternary) and the error distribution (Gaussian, σ = 3.2) are Lattigo's defaults. Security rests on the hardness of **Ring Learning With Errors (RLWE)**: for a fixed `N`, a larger `QP` lowers security, and a larger `N` raises it. Both profiles are far below the limit. No *lattice estimator* run has been done (**not tested**).
 
-**Latensi (median 30 run) dan ukuran**
+**Latency (median of 30 runs) and size**
 
-Diukur pada Intel Core i5-10500T, Linux, Go 1.27.4, Lattigo v6.2.0 ([`results/bench/env.json`](../results/bench/env.json)).
+Measured on an Intel Core i5-10500T, Linux, Go 1.27.4, Lattigo v6.2.0 ([`results/bench/env.json`](../results/bench/env.json)).
 
-| Metrik | P1 | P2 |
+| Metric | P1 | P2 |
 | --- | --- | --- |
-| Pembangkitan kunci | 19,5 ms | 46,0 ms |
-| Evaluasi Transact di server | 35,7 ms | 95,1 ms |
-| Transact end-to-end | 117,1 ms | 338,4 ms |
-| Topup end-to-end | 63,8 ms | 155,1 ms |
-| Public key | 1.024 KiB | 3.072 KiB |
-| Relinearization key | 3.072 KiB | 6.144 KiB |
-| Ciphertext baru | 768 KiB | 2.048 KiB |
-| Ciphertext tagihan | 256 KiB | 1.024 KiB |
-| Request Transact (JSON) | 2.049 KiB | 5.462 KiB |
+| Key generation | 19.5 ms | 46.0 ms |
+| Transact evaluation on the server | 35.7 ms | 95.1 ms |
+| Transact end-to-end | 117.1 ms | 338.4 ms |
+| Topup end-to-end | 63.8 ms | 155.1 ms |
+| Public key | 1,024 KiB | 3,072 KiB |
+| Relinearization key | 3,072 KiB | 6,144 KiB |
+| Fresh ciphertext | 768 KiB | 2,048 KiB |
+| Bill ciphertext | 256 KiB | 1,024 KiB |
+| Transact request (JSON) | 2,049 KiB | 5,462 KiB |
 
-**Presisi (galat absolut terbesar)**
+**Precision (largest absolute error)**
 
-| Rangkaian | P1 | P2 |
+| Series | P1 | P2 |
 | --- | --- | --- |
-| S1 | 8,4×10⁻⁸ | 1,4×10⁻⁷ |
-| S2 | 1,4×10⁻⁷ | 8,4×10⁻⁷ |
-| S3 | 0,0021 | 0,0043 |
-| S4 | 0,0200 | 0,0851 |
-| S5 | 0,0079 | 0,0089 |
+| S1 | 8.4×10⁻⁸ | 1.4×10⁻⁷ |
+| S2 | 1.4×10⁻⁷ | 8.4×10⁻⁷ |
+| S3 | 0.0021 | 0.0043 |
+| S4 | 0.0200 | 0.0851 |
+| S5 | 0.0079 | 0.0089 |
 
-Pengaruh yang terlihat:
+Observed effects:
 
-- **Derajat polinomial.** Menggandakan `N` membuat latensi dan ukuran naik sekitar 2 sampai 4 kali. Pada data kita P2 tidak lebih presisi daripada P1. Noise CKKS memang cenderung naik bersama `N`, tetapi penyebab selisih ini **belum diuji** terpisah.
-- **Rantai modulus.** Menentukan kedalaman perkalian. U07: P1 bisa dua kali rescale dan gagal pada yang ketiga, P2 tiga kali dan gagal pada yang keempat. Tanpa rescale, skala terus membesar sampai hasil rusak (P1 pada langkah 4, P2 pada langkah 5).
-- **Skala.** Skala yang lebih besar menambah presisi, tetapi memerlukan prima yang lebih besar sehingga `log(QP)` naik. Kedua profil memakai `Δ` yang sama, jadi pengaruh skala **belum diuji** secara empiris.
+- **Polynomial degree.** Doubling `N` raises latency and size by about 2 to 4 times. In our data P2 is not more precise than P1. CKKS noise does tend to grow with `N`, but the cause of this difference was **not tested** separately.
+- **Modulus chain.** It sets the multiplicative depth. U07: P1 can rescale twice and fails on the third, P2 three times and fails on the fourth. Without rescaling the scale keeps growing until the result breaks (P1 at step 4, P2 at step 5).
+- **Scale.** A larger scale adds precision but needs larger primes, so `log(QP)` grows. Both profiles use the same `Δ`, so the effect of the scale was **not tested** empirically.
 
-## 3. Mengapa server tidak bisa membaca nilai
+## 3. Why the server cannot read the values
 
-Server hanya menyimpan parameter, public key, relinearization key, dan ciphertext. Tidak satu pun bisa mendekripsi. Memulihkan kunci rahasia atau isi ciphertext dari artefak itu berarti memecahkan RLWE. Relinearization key diturunkan dari kunci rahasia dan dienkripsi di bawah kunci itu sendiri, sehingga keamanannya juga bersandar pada asumsi *circular security*.
+The server only stores the parameters, public key, relinearization key, and ciphertexts. None of them can decrypt. Recovering the secret key or a ciphertext's content from these artifacts means breaking RLWE. The relinearization key is derived from the secret key and encrypted under that same key, so its security also rests on the *circular security* assumption.
 
-Bukti dari Audit:
+Evidence from the Audit:
 
-- 18 pasang request dan response, database, berkas server, dan 19 baris log diperiksa. Tidak ditemukan nilai sensitif dalam bentuk plaintext maupun potongan `secret.key`.
-- Server tidak punya route yang menerima ciphertext lalu mengembalikan plaintext.
+- 18 request and response pairs, the database, the server files, and 19 log lines were inspected. No sensitive value in plaintext and no fragment of `secret.key` was found.
+- The server has no route that accepts a ciphertext and returns a plaintext.
 
-Batasnya: CKKS di Lattigo hanya menjamin keamanan **IND-CPA**, yaitu terhadap lawan pasif. Jika hasil dekripsi CKKS diberikan kembali kepada lawan, kunci rahasia bisa dipulihkan (serangan Li dan Micciancio, dibahas di `SECURITY.md` milik Lattigo). Karena itu nilai `decrypted_raw` tidak boleh dikirim ke server. Aplikasi tidak mengirimnya, tetapi juga **tidak** menambahkan *noise flooding*.
+The limit: CKKS in Lattigo only guarantees **IND-CPA** security, which is against a passive adversary. If CKKS decryption results are given back to the adversary, the secret key can be recovered (the Li and Micciancio attack, discussed in Lattigo's `SECURITY.md`). For that reason the `decrypted_raw` value must not be sent to the server. The application does not send it, but it also does **not** add *noise flooding*.
 
-## 4. Metadata yang masih terlihat
+## 4. Metadata that stays visible
 
-| Terlihat oleh server | Dari mana |
+| Visible to the server | Source |
 | --- | --- |
-| `user_id` | Semua request |
-| `product_code`, `discount_code` | Transact dan batch |
-| Harga dasar dan aturan diskon | Katalog milik server |
-| `transaction_id`, waktu, jumlah transaksi | Database |
-| Waktu dan frekuensi topup serta cek saldo | Request yang diterima |
-| Jumlah item dalam satu batch | Request batch |
-| Profil parameter | `params` saat Activate dan ukuran ciphertext |
-| Ukuran pesan | Contoh Audit P1: Transact mengirim 2.098.188 byte |
+| `user_id` | Every request |
+| `product_code`, `discount_code` | Transact and batch |
+| Base price and discount rules | The server's own catalog |
+| `transaction_id`, time, number of transactions | Database |
+| Time and frequency of topups and balance checks | Received requests |
+| Number of items in a batch | Batch request |
+| Parameter profile | `params` at Activate and the ciphertext size |
+| Message size | Audit example for P1: Transact sends 2,098,188 bytes |
 
-Contoh kesimpulan yang bisa ditarik server:
+What the server can infer:
 
-- Produk dan diskon diketahui, jadi harga satuan setelah diskon diketahui. Yang tidak diketahui hanya jumlah barang, tagihan, dan saldo.
-- Pola waktu belanja dan kebiasaan memilih diskon bisa dipetakan per `user_id`.
-- Frekuensi topup terlihat, walaupun nominalnya tidak.
-- Ukuran ciphertext tetap untuk satu profil, sehingga tidak membocorkan nilai, tetapi menunjukkan profil yang dipakai.
+- The product and discount are known, so the unit price after discount is known. Only the quantity, bill, and balance are unknown.
+- Shopping times and discount habits can be mapped per `user_id`.
+- Topup frequency is visible, although the amounts are not.
+- Ciphertext size is fixed per profile, so it leaks no value, but it shows which profile is in use.
 
-Mengenkripsi ID produk di dalam `metadata` tidak menyembunyikannya dari server, karena kode yang sama juga dikirim terbuka untuk mencari harga.
+Encrypting the product ID inside `metadata` does not hide it from the server, because the same product code is also sent in the clear to look up the price.
 
-## 5. Risiko kunci rahasia
+## 5. Secret key risks
 
-**Mitigasi yang diterapkan**
+**Mitigations in place**
 
-| Mitigasi | Bukti |
+| Mitigation | Evidence |
 | --- | --- |
-| `secret.key` disimpan dengan izin `0600`, folder akun `0700` | `internal/keystore` |
-| Klien lokal menolak alamat selain loopback | `internal/client/net.go` |
-| Tidak ada field kunci rahasia di kontrak API server | `internal/wire` |
-| Tidak ada jejak `secret.key` di traffic, database, dan log | Audit |
-| Kunci diserialisasi terpisah, jadi `params`, `pk`, dan `rk` tidak memuat `sk` | `internal/fhe/serial.go` |
-| Server hanya menerima parameter dari daftar profil | U08 kasus A15 |
-| Profil yang melewati batas `log(QP)` ditolak saat start | `TestRejectInvalidProfiles` |
-| `*.key` diabaikan Git, kecuali kunci uji | `.gitignore` |
+| `secret.key` is stored with mode `0600`, the account folder with `0700` | `internal/keystore` |
+| The local client refuses non-loopback addresses | `internal/client/net.go` |
+| The server API contract has no secret key field | `internal/wire` |
+| No trace of `secret.key` in traffic, database, or log | Audit |
+| Keys are serialized separately, so `params`, `pk`, and `rk` do not contain `sk` | `internal/fhe/serial.go` |
+| The server only accepts parameters from the profile list | U08 case A15 |
+| A profile beyond the `log(QP)` limit is rejected at startup | `TestRejectInvalidProfiles` |
+| `*.key` is ignored by Git, except test keys | `.gitignore` |
 
-**Risiko yang tersisa**
+**Remaining risks**
 
-- **Klien lokal tidak memeriksa `Host` dan `Origin`, dan tidak punya autentikasi.** Pada SEC, request dengan `Host` dan `Origin` asing tetap mendapat isi `secret.key` (524.336 byte pada P1, 1.572.928 byte pada P2). Impor dengan `Origin` asing dan `overwrite=true` juga diterima (201) dan mengganti kunci akun. Response tidak memuat header `Access-Control-Allow-Origin`. Uji ini memakai klien HTTP buatan sendiri. Apakah browser tertentu bisa dipakai untuk memanfaatkannya **belum diuji**.
-- Endpoint ekspor memberikan `secret.key` kepada proses apa pun di mesin yang bisa mengakses port klien, sehingga izin berkas `0600` tidak melindungi dari jalur ini.
-- `secret.key` tidak dienkripsi dengan kata sandi. Siapa pun yang menyalin berkasnya bisa mendekripsi semua data akun.
-- Perilaku izin berkas di Windows **belum diuji**.
-- Kunci di `test/fixtures/` bersifat publik dan hanya untuk pengujian.
+- **The local client does not check `Host` or `Origin`, and has no authentication.** In SEC, a request with a foreign `Host` and `Origin` still received the content of `secret.key` (524,336 bytes on P1, 1,572,928 bytes on P2). An import with a foreign `Origin` and `overwrite=true` was also accepted (201) and replaced the account's keys. The response carried no `Access-Control-Allow-Origin` header. This test used a custom HTTP client. Whether a particular browser can be used to exploit it is **not tested**.
+- The export endpoint gives `secret.key` to any process on the machine that can reach the client port, so the `0600` file mode does not protect against this path.
+- `secret.key` is not encrypted with a password. Anyone who copies the file can decrypt all of the account's data.
+- File permission behaviour on Windows is **not tested**.
+- The keys in `test/fixtures/` are public and only for testing.
 
-**Pengiriman konteks berisi kunci rahasia.** Beberapa pustaka menggabungkan semua kunci dalam satu objek konteks, sehingga bisa terkirim tanpa sengaja. Lattigo memisahkannya, dan klien hanya mengirim `params`, `pk`, `rk`, dan ciphertext.
+**Sending a context that contains the secret key.** Some libraries bundle every key into one context object, so it can be sent by accident. Lattigo keeps them separate, and the client only sends `params`, `pk`, `rk`, and ciphertexts.
 
-**Parameter di luar rekomendasi.** Lattigo menyerahkan pemilihan parameter yang aman kepada pengembang. Parameter yang terlalu lemah membuat RLWE bisa dipecahkan dan seluruh data terbuka. Karena itu pemeriksaan `log(QP)` dilakukan oleh aplikasi sendiri.
+**Parameters outside the recommendations.** Lattigo leaves the choice of secure parameters to the developer. Parameters that are too weak make RLWE breakable and expose all data. That is why the application checks `log(QP)` itself.
 
-## 6. Keterbatasan aproksimasi
+## 6. Approximation limits
 
-**Nilai uang.** CKKS menghasilkan nilai hampiran. Batas yang dipakai pengujian adalah `max(0,01, 10⁻⁶ × |acuan|)`.
+**Money values.** CKKS returns approximate values. The bound used by the tests is `max(0.01, 10⁻⁶ × |reference|)`.
 
-- Pada S4, 9 saldo di tiap profil berselisih lebih dari 0,01, dengan galat terbesar 0,085 (P2). Selisih itu muncul setelah transaksi bernilai jutaan dan terbawa ke saldo berikutnya.
-- Tampilan dibulatkan ke 2 desimal. Dibandingkan dengan acuan, 78 dari 160 saldo P1 dan 41 dari 160 saldo P2 berbeda pada angka sen (dihitung dari kolom `ref_balance` dan `dec_balance_raw` di `results/accuracy/`).
-- Ambang saldo negatif di klien adalah -0,01, lebih kecil daripada galat terbesar yang terukur. Perilaku untuk saldo yang tepat nol setelah transaksi besar **belum diuji**.
-- Karena itu CKKS tidak cocok sebagai satu-satunya pencatatan uang yang harus eksak.
+- In S4, 9 balances in each profile differ by more than 0.01, with a largest error of 0.085 (P2). The difference appears after transactions worth millions and carries into later balances.
+- The display rounds to 2 decimals. Compared with the reference, 78 of 160 balances on P1 and 41 of 160 on P2 differ in the cents (computed from the `ref_balance` and `dec_balance_raw` columns in `results/accuracy/`).
+- The client's negative balance threshold is -0.01, smaller than the largest error measured. Behaviour for a balance of exactly zero after large transactions is **not tested**.
+- CKKS is therefore unsuitable as the only record of money that has to be exact.
 
-**ID numerik.** ID produk, kuantitas, dan ID diskon dipulihkan dengan pembulatan, dan hanya diterima jika `|x − round(x)| ≤ 0,01`. Nilai di luar toleransi ditampilkan sebagai tidak valid. `metadata` tidak pernah dihitung ulang oleh server, jadi hanya membawa noise enkripsi. Galat `metadata` tidak diukur tersendiri.
+**Numeric IDs.** Product ID, quantity, and discount ID are recovered by rounding, and accepted only if `|x − round(x)| ≤ 0.01`. A value outside the tolerance is shown as invalid. The server never computes on `metadata`, so it only carries encryption noise. The `metadata` error was not measured on its own.
 
-**Batas nilai.** Setiap masukan dibatasi `max_abs_value` 8.000.000 oleh klien. Server tidak bisa memeriksa saldo hasil penjumlahan karena terenkripsi. Batas atas saldo kumulatif **belum diuji**.
+**Value limits.** The client limits every input to `max_abs_value` 8,000,000. The server cannot check a summed balance because it is encrypted. The upper limit of a cumulative balance is **not tested**.
 
-**Saldo tidak dijamin cukup.** Server tidak bisa membandingkan saldo dengan tagihan, karena perbandingan bukan operasi dasar CKKS dan hampiran polinomialnya membutuhkan kedalaman yang jauh lebih besar. U06: topup 10.000 lalu belanja 25.000 tetap diterima, saldo menjadi sekitar -15.000, dan baru ditandai negatif oleh klien setelah dekripsi.
+**A sufficient balance is not guaranteed.** The server cannot compare the balance with the bill, because comparison is not a basic CKKS operation and its polynomial approximation needs far more depth. U06: a topup of 10,000 followed by a purchase of 25,000 is still accepted, the balance becomes about -15,000, and the client only flags it as negative after decryption.
 
-## 7. Kerahasiaan dan integritas
+## 7. Confidentiality and integrity
 
-Kerahasiaan berarti server tidak bisa membaca nilai. Integritas berarti perubahan nilai bisa dideteksi. CKKS hanya memberi yang pertama. Ciphertext memang dirancang agar bisa diubah lewat operasi aritmetika, dan tidak membawa tanda autentikasi.
+Confidentiality means the server cannot read a value. Integrity means a change to a value can be detected. CKKS only gives the first. Ciphertexts are designed to be changed through arithmetic, and carry no authentication tag.
 
-| Percobaan | Hasil | Bukti |
+| Attempt | Result | Evidence |
 | --- | --- | --- |
-| Ubah 4 byte ciphertext topup | Diterima (200), saldo berubah menjadi sekitar 1,1×10³⁴ | U08 bagian B |
-| Kirim ciphertext saldo lama sebagai nominal topup | Diterima, saldo 100.000 menjadi 200.000 | U08 bagian B |
-| Topup dengan ciphertext dari public key akun lain | Diterima (200), saldo rusak | U03 langkah 7 |
-| Dekripsi saldo dengan kunci rahasia akun lain | Tanpa error, menghasilkan angka acak | U03 |
-| Evaluasi dengan relinearization key pasangan lain | Tanpa error, tagihan rusak (acuan 22.000) | U09 |
-| Kuantitas `-2`, metadata menyatakan 5 | Diterima (201), saldo naik 25.000, riwayat menampilkan 5 | SEC |
-| Kuantitas `0` dengan `POTONG500` | Diterima (201), saldo naik 500 | SEC |
+| Change 4 bytes of a topup ciphertext | Accepted (200), the balance becomes about 1.1×10³⁴ | U08 part B |
+| Send an old balance ciphertext as the topup amount | Accepted, a balance of 100,000 becomes 200,000 | U08 part B |
+| Topup with a ciphertext from another account's public key | Accepted (200), the balance is destroyed | U03 step 7 |
+| Decrypt a balance with another account's secret key | No error, returns random numbers | U03 |
+| Evaluate with a relinearization key from another pair | No error, the bill is destroyed (reference 22,000) | U09 |
+| Quantity `-2`, metadata states 5 | Accepted (201), the balance rises by 25,000, history shows 5 | SEC |
+| Quantity `0` with `POTONG500` | Accepted (201), the balance rises by 500 | SEC |
 
-Kesimpulannya:
+Conclusions:
 
-- **Server** bisa mengubah atau menukar ciphertext tanpa terdeteksi oleh CKKS. Klien akan mendekripsi apa pun yang bisa dimuat dengan parameter akun. Perubahan byte menghasilkan angka yang jelas janggal, tetapi penukaran dengan ciphertext sah lain milik akun yang sama menghasilkan angka yang tampak wajar.
-- **Server** tidak bisa membuktikan bahwa relinearization key berasal dari pasangan kunci yang sama dengan public key. Key dari profil lain ditolak saat dimuat karena ukurannya berbeda (U09).
-- **Klien jahat** bisa mengirim kuantitas negatif atau nol dan metadata yang tidak sesuai. Batas kuantitas 1 sampai 1000 hanya diperiksa di klien lokal, yang bisa dilewati dengan memanggil server langsung.
+- The **server** can change or swap ciphertexts without CKKS detecting it. The client decrypts whatever loads with the account's parameters. A byte change yields an obviously wrong number, but a swap with another valid ciphertext of the same account yields a number that looks reasonable.
+- The **server** cannot prove that a relinearization key belongs to the same key pair as the public key. A key from another profile is rejected on load because its size differs (U09).
+- A **malicious client** can send a negative or zero quantity and metadata that does not match. The quantity limit of 1 to 1000 is only checked in the local client, which can be bypassed by calling the server directly.
 
-## 8. Replay dan rollback
+## 8. Replay and rollback
 
-**Rancangan ini tidak tahan terhadap replay maupun rollback.**
+**This design does not resist replay or rollback.**
 
-| Serangan | Cara | Hasil |
+| Attack | Method | Result |
 | --- | --- | --- |
-| Replay Topup | Request yang sama persis dikirim dua kali | Keduanya 200, saldo 2.000 padahal niatnya 1.000 (SEC) |
-| Rollback saldo | Server mengembalikan ciphertext saldo sebelum belanja | Klien menampilkan 100.000, bukan 75.000, tanpa peringatan, sementara riwayat tetap mencatat 1 transaksi (SEC) |
+| Topup replay | The exact same request is sent twice | Both 200, the balance is 2,000 although 1,000 was intended (SEC) |
+| Balance rollback | The server restores the balance ciphertext from before a purchase | The client shows 100,000 instead of 75,000 with no warning, while history still lists 1 transaction (SEC) |
 
-Replay Transact **belum diuji**, tetapi kontraknya sama: tidak ada pengenal request. Activate ulang untuk `user_id` yang sudah ada ditolak dengan 409.
+Transact replay is **not tested**, but its contract is the same: there is no request identifier. Activating an existing `user_id` again is rejected with 409.
 
-Informasi tambahan yang dibutuhkan:
+Additional information needed:
 
-- **ID request atau nonce** yang unik, disimpan server, supaya request yang sama ditolak.
-- **Nomor urut per akun** yang naik tiap perubahan saldo, supaya urutan lama ditolak.
-- **Status tepercaya di klien**, misalnya hash ciphertext saldo terakhir, nomor urut terakhir, dan jumlah riwayat. Ini yang diperlukan untuk mendeteksi rollback oleh server.
-- **Tanda tangan atau MAC di luar CKKS** atas request berikut nonce dan nomor urutnya.
+- A unique **request ID or nonce**, stored by the server, so that the same request is rejected.
+- A **per account sequence number** that increases on every balance change, so that an old order is rejected.
+- **Trusted state on the client**, such as a hash of the last balance ciphertext, the last sequence number, and the history length. This is what is needed to detect a rollback by the server.
+- A **signature or MAC outside CKKS** over the request with its nonce and sequence number.
 
-Nonce dan tanda tangan yang diperiksa server melindungi dari pihak ketiga, tetapi tidak dari server itu sendiri. Terhadap server, klien harus menyimpan dan memeriksa statusnya sendiri. Status itu bisa mendeteksi saldo lama dikembalikan, tetapi tidak membuktikan perhitungan server benar.
+Nonces and signatures checked by the server protect against third parties, but not against the server itself. Against the server, the client has to keep and check its own state. That state can detect that an old balance was restored, but does not prove that the server computed correctly.
 
-## 9. Validasi format dan deteksi manipulasi
+## 9. Format validation and tamper detection
 
-**Yang diperiksa server:** JSON ketat, Base64 standar, parameter termasuk profil yang diizinkan, ukuran dan struktur objek, derajat ciphertext, derajat polinomial, level, dan skala.
+**What the server checks:** strict JSON, standard Base64, parameters including the allowed profiles, object size and structure, ciphertext degree, polynomial degree, level, and scale.
 
-U08 bagian A: 18 kasus muatan rusak ditolak (17 dengan 400, 1 dengan 413), dan database tidak berubah pada semua kasus.
+U08 part A: 18 broken payload cases are rejected (17 with 400, 1 with 413), and the database is unchanged in every case.
 
-**Yang tidak diperiksa:** siapa pembuat ciphertext, dengan kunci apa dibuat, nilai di dalamnya, dan apakah isinya pernah diubah.
+**What it does not check:** who made a ciphertext, with which key, the value inside, and whether it was ever modified.
 
-Ciphertext yang formatnya benar akan diterima walaupun isinya sudah dimanipulasi (U08 bagian B, U03). Lolos validasi format hanya berarti objek itu bisa diproses, bukan berarti asli.
+A well formed ciphertext is accepted even if its content was manipulated (U08 part B, U03). Passing format validation only means the object can be processed, not that it is genuine.
 
-## 10. Rekomendasi pengembangan
+## 10. Recommendations
 
-| Prioritas | Rekomendasi | Menjawab |
+| Priority | Recommendation | Addresses |
 | --- | --- | --- |
-| 1 | Klien lokal memeriksa `Host` dan `Origin`, dan memakai token sesi | Bagian 5 |
-| 2 | TLS dan autentikasi pengguna di server | Bagian 1 |
-| 3 | ID request, nomor urut, dan status tepercaya di klien | Bagian 8 |
-| 4 | Tanda tangan atas request, serta pemeriksaan integritas data tersimpan | Bagian 7 |
-| 5 | Enkripsi `secret.key` dengan kata sandi | Bagian 5 |
-| 6 | Bukti zero-knowledge untuk rentang kuantitas, atau pemeriksaan di pihak tepercaya | Bagian 7 |
-| 7 | Pencatatan uang eksak, misalnya skema BFV atau BGV untuk nilai dalam satuan sen | Bagian 6 |
-| 8 | Verifikasi relinearization key di klien dengan satu perkalian uji saat impor | Bagian 7 |
-| 9 | Verifikasi parameter dengan *lattice estimator* | Bagian 2 |
+| 1 | The local client checks `Host` and `Origin`, and uses a session token | Section 5 |
+| 2 | TLS and user authentication on the server | Section 1 |
+| 3 | Request IDs, sequence numbers, and trusted state on the client | Section 8 |
+| 4 | Signatures over requests, and integrity checks on stored data | Section 7 |
+| 5 | Password encryption of `secret.key` | Section 5 |
+| 6 | Zero-knowledge range proofs for the quantity, or a check by a trusted party | Section 7 |
+| 7 | Exact money records, for example BFV or BGV for values in cents | Section 6 |
+| 8 | Client side verification of the relinearization key with one test multiplication on import | Section 7 |
+| 9 | Parameter verification with a *lattice estimator* | Section 2 |
