@@ -1,100 +1,100 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API blindcart</title>
+<title>blindcart API</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<h1>API blindcart</h1>
-<p class="lead">Server toko daring yang menghitung tagihan dan saldo langsung pada data terenkripsi CKKS, tanpa dekripsi.</p>
+<h1>blindcart API</h1>
+<p class="lead">An online shop server that computes bills and balances directly on CKKS encrypted data, without decrypting.</p>
 <nav>
-  <a href="api.html">Referensi API</a>
-  <a href="#arsitektur">Arsitektur</a>
-  <a href="#layanan">Layanan</a>
-  <a href="#format">Format data</a>
-  <a href="#error">Kode error</a>
-  <a href="#curl">Contoh curl</a>
+  <a href="api.html">API reference</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#services">Services</a>
+  <a href="#format">Data format</a>
+  <a href="#error">Error codes</a>
+  <a href="#curl">curl examples</a>
 </nav>
 
-<h2 id="arsitektur">Arsitektur</h2>
-<pre><code>GUI browser  --/local/...--&gt;  Klien lokal  --/api/v1/...--&gt;  Server
-                              kunci, enkripsi, dekripsi      hitung ciphertext, SQLite</code></pre>
+<h2 id="architecture">Architecture</h2>
+<pre><code>Browser GUI  --/local/...--&gt;  Local client  --/api/v1/...--&gt;  Server
+                              keys, encrypt, decrypt          compute on ciphertexts, SQLite</code></pre>
 <div class="table">
 <table>
-<tr><th>Data</th><th>Yang dilihat server</th></tr>
-<tr><td>Secret key</td><td>Tidak pernah dikirim</td></tr>
-<tr><td>Parameter, public key, relinearization key</td><td>Disimpan</td></tr>
-<tr><td>Saldo, nominal topup, jumlah barang, tagihan, metadata</td><td>Ciphertext saja</td></tr>
-<tr><td>User ID, kode produk, kode diskon, katalog, waktu</td><td>Plaintext</td></tr>
+<tr><th>Data</th><th>What the server sees</th></tr>
+<tr><td>Secret key</td><td>Never sent</td></tr>
+<tr><td>Parameter, public key, relinearization key</td><td>Stored</td></tr>
+<tr><td>Balance, topup amount, quantity, bill, metadata</td><td>Ciphertext only</td></tr>
+<tr><td>User ID, product code, discount code, catalog, time</td><td>Plaintext</td></tr>
 </table>
 </div>
-<p>Keterbatasan:</p>
+<p>Limitations:</p>
 <ul>
-  <li>Server tidak bisa mengecek kecukupan saldo.</li>
-  <li>Server tidak bisa mengecek apakah <code>quantity</code> dan <code>metadata</code> berisi jumlah yang sama.</li>
-  <li>Ciphertext CKKS tidak diautentikasi: yang diubah atau diputar ulang tetap diterima selama formatnya valid.</li>
-  <li>API tidak punya autentikasi pengguna.</li>
+  <li>The server cannot check that the balance is sufficient.</li>
+  <li>The server cannot check that <code>quantity</code> and <code>metadata</code> hold the same quantity.</li>
+  <li>CKKS ciphertexts are not authenticated: a modified or replayed one is accepted as long as its format is valid.</li>
+  <li>The API has no user authentication.</li>
 </ul>
 
-<h2 id="layanan">Lima layanan</h2>
+<h2 id="services">Five services</h2>
 <div class="table">
 <table>
-<tr><th>Layanan</th><th>Klien mengirim</th><th>Server</th><th>Klien menerima</th></tr>
-<tr><td>Activate</td><td>Parameter, public key, relinearization key, saldo nol terenkripsi</td><td>Validasi dan simpan akun</td><td>Status dan saldo</td></tr>
-<tr><td>CheckBalance</td><td>User ID</td><td>Ambil saldo</td><td>Saldo</td></tr>
-<tr><td>Topup</td><td>Nominal terenkripsi</td><td>Saldo + nominal</td><td>Saldo baru</td></tr>
-<tr><td>Transact</td><td>Kode produk dan diskon, jumlah dan metadata terenkripsi</td><td>Tagihan = harga &times; jumlah &times; (1 &minus; diskon) &minus; potongan, lalu kurangi saldo</td><td>Tagihan dan saldo baru</td></tr>
-<tr><td>GetTransact</td><td>User ID</td><td>Ambil riwayat, terlama dulu</td><td>Tagihan dan metadata</td></tr>
+<tr><th>Service</th><th>Client sends</th><th>Server</th><th>Client receives</th></tr>
+<tr><td>Activate</td><td>Parameters, public key, relinearization key, encrypted zero balance</td><td>Validate and store the account</td><td>Status and balance</td></tr>
+<tr><td>CheckBalance</td><td>User ID</td><td>Fetch the balance</td><td>Balance</td></tr>
+<tr><td>Topup</td><td>Encrypted amount</td><td>Balance + amount</td><td>New balance</td></tr>
+<tr><td>Transact</td><td>Product and discount codes, encrypted quantity and metadata</td><td>Bill = price &times; quantity &times; (1 &minus; discount) &minus; fixed cut, then subtract from the balance</td><td>Bill and new balance</td></tr>
+<tr><td>GetTransact</td><td>User ID</td><td>Fetch the history, oldest first</td><td>Bills and metadata</td></tr>
 </table>
 </div>
-<p><strong>Batch:</strong> beberapa tagihan dalam satu ciphertext. Item ke-<em>i</em> memakai slot <em>i</em>, slot sisanya nol. Saldo dan riwayat tidak berubah.</p>
+<p><strong>Batch:</strong> several bills in one ciphertext. Item <em>i</em> uses slot <em>i</em>, the remaining slots are zero. The balance and history do not change.</p>
 
-<h2 id="format">Format data</h2>
+<h2 id="format">Data format</h2>
 <ul>
-  <li>Data biner = serialisasi Lattigo v6.2.0 dalam Base64 standar (dengan padding). Versi format: 1.</li>
-  <li><strong>Ciphertext tidak bisa ditulis manual.</strong> Buat lewat klien (API lokal atau GUI).</li>
-  <li>Metadata = vektor terenkripsi <code>[product_id, quantity, discount_id]</code>. ID hasil dekripsi valid jika selisihnya dari bilangan bulat maksimal 0,01.</li>
-  <li>Saldo awal, topup, jumlah, dan metadata harus dienkripsi pada level tertinggi dengan scale default.</li>
-  <li>Batas body: 64 MiB untuk Activate, 16 MiB untuk lainnya. POST memakai <code>Content-Type: application/json</code>.</li>
+  <li>Binary data = Lattigo v6.2.0 serialization in standard Base64 (with padding). Format version: 1.</li>
+  <li><strong>Ciphertexts cannot be written by hand.</strong> Create them with the client (local API or GUI).</li>
+  <li>Metadata = encrypted vector <code>[product_id, quantity, discount_id]</code>. A decrypted ID is valid if it differs from an integer by at most 0.01.</li>
+  <li>The initial balance, topup, quantity, and metadata must be encrypted at the highest level with the default scale.</li>
+  <li>Body limit: 64 MiB for Activate, 16 MiB for the others. POST uses <code>Content-Type: application/json</code>.</li>
 </ul>
 <div class="table">
 <table>
-<tr><th>Profil</th><th>LogN</th><th>LogQ</th><th>LogP</th><th>Scale</th><th>Nilai maksimum</th></tr>
-<tr><td>P1 (default)</td><td>14</td><td>60, 42, 42</td><td>60</td><td>2<sup>36</sup></td><td>8.000.000</td></tr>
-<tr><td>P2</td><td>15</td><td>60, 42, 42, 42</td><td>60, 60</td><td>2<sup>36</sup></td><td>8.000.000</td></tr>
+<tr><th>Profile</th><th>LogN</th><th>LogQ</th><th>LogP</th><th>Scale</th><th>Largest value</th></tr>
+<tr><td>P1 (default)</td><td>14</td><td>60, 42, 42</td><td>60</td><td>2<sup>36</sup></td><td>8,000,000</td></tr>
+<tr><td>P2</td><td>15</td><td>60, 42, 42, 42</td><td>60, 60</td><td>2<sup>36</sup></td><td>8,000,000</td></tr>
 </table>
 </div>
 
-<h2 id="error">Kode error</h2>
+<h2 id="error">Error codes</h2>
 <p>Format: <code>{"error":{"code":"...","message":"..."}}</code></p>
 <div class="table">
 <table>
-<tr><th>Kode</th><th>Status</th><th>Arti</th></tr>
-<tr><td><code>INVALID_JSON</code></td><td>400</td><td>JSON rusak, field kurang atau tidak dikenal, tipe atau content type salah</td></tr>
-<tr><td><code>INVALID_FIELD</code></td><td>400</td><td>Nilai field melanggar aturan</td></tr>
-<tr><td><code>INVALID_BASE64</code></td><td>400</td><td>Bukan Base64 standar</td></tr>
-<tr><td><code>INVALID_CIPHERTEXT</code></td><td>400</td><td>Ciphertext gagal dimuat, atau level atau scale salah</td></tr>
-<tr><td><code>INVALID_KEY</code></td><td>400</td><td>Kunci gagal dimuat atau tidak cocok</td></tr>
-<tr><td><code>UNSUPPORTED_PARAMS</code></td><td>400</td><td>Parameter bukan profil yang diizinkan</td></tr>
-<tr><td><code>UNSUPPORTED_FORMAT_VERSION</code></td><td>400</td><td>Versi format tidak didukung</td></tr>
-<tr><td><code>UNKNOWN_PRODUCT</code></td><td>400</td><td>Kode produk tidak ada di katalog</td></tr>
-<tr><td><code>UNKNOWN_DISCOUNT</code></td><td>400</td><td>Kode diskon tidak dikenal atau tidak berlaku</td></tr>
-<tr><td><code>BATCH_TOO_LARGE</code></td><td>400</td><td>Batch melebihi kapasitas</td></tr>
-<tr><td><code>ACCOUNT_NOT_FOUND</code></td><td>404</td><td>Akun belum aktif</td></tr>
-<tr><td><code>ACCOUNT_EXISTS</code></td><td>409</td><td>User ID sudah aktif</td></tr>
-<tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>413</td><td>Body melebihi batas</td></tr>
-<tr><td><code>INTERNAL</code></td><td>500</td><td>Error tak terduga (502 di API lokal jika server tidak terjangkau)</td></tr>
+<tr><th>Code</th><th>Status</th><th>Meaning</th></tr>
+<tr><td><code>INVALID_JSON</code></td><td>400</td><td>Malformed JSON, missing or unknown field, wrong type or content type</td></tr>
+<tr><td><code>INVALID_FIELD</code></td><td>400</td><td>A field value breaks its rule</td></tr>
+<tr><td><code>INVALID_BASE64</code></td><td>400</td><td>Not standard Base64</td></tr>
+<tr><td><code>INVALID_CIPHERTEXT</code></td><td>400</td><td>A ciphertext cannot be loaded, or has the wrong level or scale</td></tr>
+<tr><td><code>INVALID_KEY</code></td><td>400</td><td>A key cannot be loaded or does not match</td></tr>
+<tr><td><code>UNSUPPORTED_PARAMS</code></td><td>400</td><td>The parameters are not an allowed profile</td></tr>
+<tr><td><code>UNSUPPORTED_FORMAT_VERSION</code></td><td>400</td><td>The format version is not supported</td></tr>
+<tr><td><code>UNKNOWN_PRODUCT</code></td><td>400</td><td>The product code is not in the catalog</td></tr>
+<tr><td><code>UNKNOWN_DISCOUNT</code></td><td>400</td><td>The discount code is unknown or not valid</td></tr>
+<tr><td><code>BATCH_TOO_LARGE</code></td><td>400</td><td>The batch exceeds the capacity</td></tr>
+<tr><td><code>ACCOUNT_NOT_FOUND</code></td><td>404</td><td>The account is not activated</td></tr>
+<tr><td><code>ACCOUNT_EXISTS</code></td><td>409</td><td>The user ID is already active</td></tr>
+<tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>413</td><td>The body exceeds the limit</td></tr>
+<tr><td><code>INTERNAL</code></td><td>500</td><td>Unexpected error (502 on the local API if the server is unreachable)</td></tr>
 </table>
 </div>
 
-<h2 id="curl">Contoh curl</h2>
-<p>Jalankan dulu <code>make run-server</code> dan <code>make run-client</code>.</p>
+<h2 id="curl">curl examples</h2>
+<p>First run <code>make run-server</code> and <code>make run-client</code>.</p>
 
 <h3>Server API</h3>
-<p>Berkas <code>*.json</code> berisi ciphertext buatan klien, bentuknya ada di <a href="api.html">Referensi API</a>.</p>
+<p>The <code>*.json</code> files hold ciphertexts made by a client, their shape is in the <a href="api.html">API reference</a>.</p>
 <h4>Activate</h4>
 <pre><code>curl -s http://127.0.0.1:8080/api/v1/activate \
   -H 'Content-Type: application/json' \
@@ -115,31 +115,31 @@
   --data @batch.json</code></pre>
 <h4>GetTransact</h4>
 <pre><code>curl -s http://127.0.0.1:8080/api/v1/transactions/alice</code></pre>
-<h4>Katalog</h4>
+<h4>Catalog</h4>
 <pre><code>curl -s http://127.0.0.1:8080/api/v1/catalog</code></pre>
 <h4>Health</h4>
 <pre><code>curl -s http://127.0.0.1:8080/healthz</code></pre>
 
-<h3>API lokal klien</h3>
-<p>Cukup kirim angka biasa, klien yang mengenkripsi.</p>
+<h3>Local client API</h3>
+<p>Send plain numbers, the client encrypts them.</p>
 <h4>Health</h4>
 <pre><code>curl -s http://127.0.0.1:8081/healthz</code></pre>
-<h4>Status layanan</h4>
+<h4>Service status</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/health</code></pre>
-<h4>Daftar akun</h4>
+<h4>List accounts</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/accounts</code></pre>
-<h4>Buat akun</h4>
+<h4>Create account</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/accounts \
   -H 'Content-Type: application/json' \
   -d '{"user_id":"alice","profile":"P1"}'</code></pre>
-<h4>Impor kunci</h4>
+<h4>Import keys</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/accounts/import \
   -F user_id=alice \
   -F params=@params.bin \
   -F secret=@secret.key \
   -F public=@public.key \
   -F relin=@relin.key</code></pre>
-<h4>Ekspor kunci</h4>
+<h4>Export keys</h4>
 <pre><code>curl -s -OJ http://127.0.0.1:8081/local/accounts/alice/export/public</code></pre>
 <h4>Activate</h4>
 <pre><code>curl -s -X POST http://127.0.0.1:8081/local/accounts/alice/activate</code></pre>
@@ -155,7 +155,7 @@
   -d '{"product_code":"P001","discount_code":"COMBO","quantity":2}'</code></pre>
 <h4>GetTransact</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/accounts/alice/transactions</code></pre>
-<h4>Katalog</h4>
+<h4>Catalog</h4>
 <pre><code>curl -s http://127.0.0.1:8081/local/catalog</code></pre>
 </main>
 </body>

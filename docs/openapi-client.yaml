@@ -1,38 +1,35 @@
 openapi: 3.1.0
 info:
-  title: blindcart API lokal klien
+  title: 'blindcart local client API'
   version: 1.0.0
-  description: 'API layanan klien di perangkat pengguna: membuat dan menyimpan kunci, mengenkripsi request,
-    dan mendekripsi respons untuk GUI.
+  description: |
+    API of the client service on the user's device: it creates and stores keys, encrypts requests, and decrypts responses for the GUI.
 
+    It only accepts loopback addresses. Non-2xx responses use `ErrorResponse`. Server errors are passed through unchanged, 502 means the server is unreachable.
 
-    Hanya menerima alamat loopback. Respons non-2xx memakai `ErrorResponse`. Error dari server diteruskan
-    apa adanya, 502 berarti server tidak terjangkau.
-
-
-    POST dengan body JSON wajib memakai Content-Type application/json, maksimal 1 MiB.'
+    POST with a JSON body requires Content-Type application/json, at most 1 MiB.
 servers:
 - url: http://127.0.0.1:8081
-  description: Layanan klien lokal default
+  description: 'Default local client service'
 security: []
 tags:
 - name: Service
-  description: Status layanan lokal.
+  description: 'Local service status.'
 - name: Accounts
-  description: Keystore lokal.
+  description: 'Local keystore.'
 - name: Transactions
-  description: Operasi terenkripsi lewat server.
+  description: 'Encrypted operations through the server.'
 paths:
   /healthz:
     get:
       operationId: localLiveness
       tags:
       - Service
-      summary: Cek hidup
-      description: Cek layanan lokal hidup.
+      summary: 'Liveness check'
+      description: 'Check that the local service is alive.'
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -44,11 +41,11 @@ paths:
       operationId: localHealth
       tags:
       - Service
-      summary: Status layanan
-      description: Alamat server, apakah terjangkau, dan profil CKKS yang tersedia.
+      summary: 'Service status'
+      description: 'Server address, whether it is reachable, and the available CKKS profiles.'
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -66,11 +63,11 @@ paths:
       operationId: listAccounts
       tags:
       - Accounts
-      summary: Daftar akun
-      description: Daftar akun di keystore lokal, tanpa isi kunci.
+      summary: 'List accounts'
+      description: 'List the accounts in the local keystore, without key contents.'
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -101,9 +98,8 @@ paths:
       operationId: createAccount
       tags:
       - Accounts
-      summary: Buat akun dan kunci
-      description: Buat dan simpan secret key, public key, dan relinearization key di perangkat ini. Profil
-        kosong berarti profil default.
+      summary: 'Create account and keys'
+      description: 'Create and store the secret key, public key, and relinearization key on this device. An empty profile means the default profile.'
       requestBody:
         required: true
         content:
@@ -115,7 +111,7 @@ paths:
               profile: P1
       responses:
         '201':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -196,9 +192,8 @@ paths:
       operationId: importAccount
       tags:
       - Accounts
-      summary: Impor kunci
-      description: Simpan set kunci yang sudah ada. Kirim empat berkas sebagai part params, secret, public,
-        relin (atau nama berkasnya), atau beberapa part files dengan nama berkas asli. Batas body 64 MiB.
+      summary: 'Import keys'
+      description: 'Store an existing key set. Send the four files as parts params, secret, public, relin (or their file names), or several files parts with the original file names. The body limit is 64 MiB.'
       requestBody:
         required: true
         content:
@@ -207,7 +202,7 @@ paths:
               $ref: '#/components/schemas/ImportRequest'
       responses:
         '201':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -280,8 +275,7 @@ paths:
       tags:
       - Transactions
       summary: Activate
-      description: Enkripsi saldo nol, kirim artefak publik ke server, dan tandai akun aktif. Tanpa body.
-        request_json menampilkan data terkirim dengan Base64 dipendekkan.
+      description: 'Encrypt a zero balance, send the public artifacts to the server, and mark the account active. No body. request_json shows the data sent, with Base64 shortened.'
       parameters:
       - name: id
         in: path
@@ -291,7 +285,7 @@ paths:
         example: alice
       responses:
         '201':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -393,9 +387,8 @@ paths:
       operationId: exportKey
       tags:
       - Accounts
-      summary: Ekspor berkas kunci
-      description: Unduh satu berkas kunci. kind=secret mengembalikan secret key, karena itu layanan ini
-        hanya menerima koneksi loopback.
+      summary: 'Export a key file'
+      description: 'Download one key file. kind=secret returns the secret key, which is why this service only accepts loopback connections.'
       parameters:
       - name: id
         in: path
@@ -416,7 +409,7 @@ paths:
         example: public
       responses:
         '200':
-          description: Berkas, dengan header Content-Disposition.
+          description: 'The file, with a Content-Disposition header.'
           content:
             application/octet-stream:
               schema:
@@ -469,7 +462,7 @@ paths:
       tags:
       - Transactions
       summary: CheckBalance
-      description: Ambil ciphertext saldo lalu dekripsi di lokal.
+      description: 'Fetch the balance ciphertext and decrypt it locally.'
       parameters:
       - name: id
         in: path
@@ -479,7 +472,7 @@ paths:
         example: alice
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -555,8 +548,7 @@ paths:
       tags:
       - Transactions
       summary: Topup
-      description: Validasi dan enkripsi nominal, kirim ke server, lalu dekripsi saldo baru. Nominal lebih
-        dari 0, maksimal 2 desimal, dan tidak melebihi batas profil.
+      description: 'Validate and encrypt the amount, send it to the server, and decrypt the new balance. The amount is above 0, has at most 2 decimals, and does not exceed the profile limit.'
       parameters:
       - name: id
         in: path
@@ -574,7 +566,7 @@ paths:
               amount: 100000
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -675,10 +667,10 @@ paths:
       tags:
       - Transactions
       summary: Catalog
-      description: Ambil katalog produk dan aturan diskon dari server.
+      description: 'Fetch the product catalog and discount rules from the server.'
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -725,8 +717,7 @@ paths:
       tags:
       - Transactions
       summary: Transact
-      description: Enkripsi jumlah dan metadata [product_id, quantity, discount_id], kirim, lalu dekripsi
-        tagihan dan saldo baru. reference_bill dihitung lokal dalam plaintext untuk menunjukkan galat.
+      description: 'Encrypt the quantity and the metadata [product_id, quantity, discount_id], send them, then decrypt the bill and new balance. reference_bill is computed locally in plaintext to show the error.'
       parameters:
       - name: id
         in: path
@@ -746,7 +737,7 @@ paths:
               quantity: 2
       responses:
         '201':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -877,8 +868,7 @@ paths:
       tags:
       - Transactions
       summary: GetTransact
-      description: Ambil riwayat lalu dekripsi semua tagihan dan metadata. ID valid jika selisihnya dari
-        bilangan bulat maksimal 0,01.
+      description: 'Fetch the history and decrypt every bill and metadata. An ID is valid if it differs from an integer by at most 0.01.'
       parameters:
       - name: id
         in: path
@@ -888,7 +878,7 @@ paths:
         example: alice
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -955,8 +945,7 @@ paths:
       tags:
       - Transactions
       summary: BatchBills (SIMD)
-      description: Enkripsi kuantitas batch dalam satu ciphertext, evaluasi tagihan slot-wise di server
-        tanpa mengubah saldo, lalu dekripsi setiap slot dan slot padding.
+      description: 'Encrypt the batch quantities in one ciphertext, have the server evaluate the bills slot-wise without changing the balance, then decrypt every slot and the padding slots.'
       parameters:
       - name: id
         in: path
@@ -972,7 +961,7 @@ paths:
               $ref: '#/components/schemas/BatchBillsLocalRequest'
       responses:
         '200':
-          description: Berhasil
+          description: 'Success'
           content:
             application/json:
               schema:
@@ -1006,7 +995,7 @@ components:
     UserID:
       type: string
       pattern: ^[a-z0-9_]{3,32}$
-      description: ID akun publik.
+      description: 'Public account ID.'
     HealthResponse:
       type: object
       additionalProperties: false
@@ -1015,7 +1004,7 @@ components:
       properties:
         status:
           type: string
-          description: Selalu ok.
+          description: 'Always ok.'
     HealthLocalResponse:
       type: object
       additionalProperties: false
@@ -1028,21 +1017,21 @@ components:
       properties:
         status:
           type: string
-          description: Selalu ok.
+          description: 'Always ok.'
         server_url:
           type: string
-          description: URL server.
+          description: 'Server URL.'
         server_reachable:
           type: boolean
-          description: Apakah server terjangkau.
+          description: 'Whether the server is reachable.'
         profiles:
           type: array
           items:
             type: string
-          description: Profil CKKS yang tersedia.
+          description: 'Available CKKS profiles.'
         default_profile:
           type: string
-          description: Profil default.
+          description: 'Default profile.'
     AccountItem:
       type: object
       additionalProperties: false
@@ -1059,22 +1048,22 @@ components:
           $ref: '#/components/schemas/UserID'
         profile:
           type: string
-          description: Nama profil CKKS.
+          description: 'CKKS profile name.'
         server_url:
           type: string
-          description: Server milik akun.
+          description: 'Server that the account belongs to.'
         activated:
           type: boolean
-          description: Apakah sudah aktif.
+          description: 'Whether it is activated.'
         format_version:
           type: integer
-          description: Versi format serialisasi.
+          description: 'Serialization format version.'
         lattigo_version:
           type: string
-          description: Versi pustaka pembuat kunci.
+          description: 'Library version that created the keys.'
         path:
           type: string
-          description: Folder berkas kunci.
+          description: 'Key file folder.'
     AccountsResponse:
       type: object
       additionalProperties: false
@@ -1084,12 +1073,12 @@ components:
       properties:
         keys_dir:
           type: string
-          description: Folder utama keystore.
+          description: 'Keystore root folder.'
         accounts:
           type: array
           items:
             $ref: '#/components/schemas/AccountItem'
-          description: Akun, urut user ID.
+          description: 'Accounts, ordered by user ID.'
     CreateAccountRequest:
       type: object
       additionalProperties: false
@@ -1100,7 +1089,7 @@ components:
           $ref: '#/components/schemas/UserID'
         profile:
           type: string
-          description: Profil CKKS (opsional).
+          description: 'CKKS profile (optional).'
     ImportRequest:
       type: object
       additionalProperties: false
@@ -1111,7 +1100,7 @@ components:
           $ref: '#/components/schemas/UserID'
         overwrite:
           type: string
-          description: '"true" menimpa akun yang ada.'
+          description: '"true" overwrites an existing account.'
         params:
           type: string
           description: params.bin
@@ -1133,7 +1122,7 @@ components:
           items:
             type: string
             format: binary
-          description: Alternatif dari empat part bernama.
+          description: 'Alternative to the four named parts.'
     ImportLocalResponse:
       type: object
       additionalProperties: false
@@ -1154,19 +1143,19 @@ components:
       properties:
         preview:
           type: string
-          description: 64 karakter pertama Base64.
+          description: 'First 64 characters of the Base64.'
         b64_length:
           type: integer
-          description: Panjang teks Base64.
+          description: 'Length of the Base64 text.'
         binary_bytes:
           type: integer
-          description: Ukuran serialisasi (byte).
+          description: 'Serialized size (bytes).'
         level:
           type: integer
-          description: Level ciphertext.
+          description: 'Ciphertext level.'
         log_scale:
           type: number
-          description: Log2 dari scale.
+          description: 'Log2 of the scale.'
     DecryptedValue:
       type: object
       additionalProperties: false
@@ -1180,13 +1169,13 @@ components:
           $ref: '#/components/schemas/CiphertextPreview'
         decrypted_raw:
           type: string
-          description: Hasil dekripsi tanpa pembulatan.
+          description: 'Decryption result without rounding.'
         display:
           type: string
-          description: Format rupiah 2 desimal.
+          description: 'Rupiah format with 2 decimals.'
         negative:
           type: boolean
-          description: True jika nilai di bawah -0,01.
+          description: 'True if the value is below -0.01.'
     ActivateLocalResponse:
       type: object
       additionalProperties: false
@@ -1200,11 +1189,11 @@ components:
           $ref: '#/components/schemas/UserID'
         status:
           type: string
-          description: Status akun dari server.
+          description: 'Account status from the server.'
         balance:
           $ref: '#/components/schemas/DecryptedValue'
         request_json:
-          description: Request ke server, dipendekkan.
+          description: 'Request to the server, shortened.'
     BalanceLocalResponse:
       type: object
       additionalProperties: false
@@ -1224,7 +1213,7 @@ components:
       properties:
         amount:
           type: number
-          description: Nominal rupiah, lebih dari 0, maksimal 2 desimal.
+          description: 'Amount in rupiah, above 0, at most 2 decimals.'
           exclusiveMinimum: 0
     TopupLocalResponse:
       type: object
@@ -1239,7 +1228,7 @@ components:
         balance:
           $ref: '#/components/schemas/DecryptedValue'
         request_json:
-          description: Request ke server, dipendekkan.
+          description: 'Request to the server, shortened.'
     TransactLocalRequest:
       type: object
       additionalProperties: false
@@ -1249,13 +1238,13 @@ components:
       properties:
         product_code:
           type: string
-          description: Kode produk dari katalog.
+          description: 'Product code from the catalog.'
         discount_code:
           type: string
-          description: Kode diskon (opsional), kosong berarti tanpa diskon.
+          description: 'Discount code (optional), empty means no discount.'
         quantity:
           type: integer
-          description: Jumlah barang.
+          description: 'Item quantity.'
           minimum: 1
           maximum: 1000
     TransactLocalResponse:
@@ -1275,32 +1264,32 @@ components:
       properties:
         transaction_id:
           type: string
-          description: ID transaksi dari server.
+          description: 'Transaction ID from the server.'
           format: uuid
         product_code:
           type: string
-          description: Kode produk.
+          description: 'Product code.'
         discount_code:
           type: string
-          description: Kode diskon.
+          description: 'Discount code.'
         quantity:
           type: integer
-          description: Jumlah barang.
+          description: 'Item quantity.'
         bill:
           $ref: '#/components/schemas/DecryptedValue'
         balance:
           $ref: '#/components/schemas/DecryptedValue'
         reference_bill:
           type: number
-          description: Tagihan hasil hitung plaintext.
+          description: 'Bill computed in plaintext.'
         reference_display:
           type: string
-          description: Format rupiah tagihan pembanding.
+          description: 'Rupiah format of the reference bill.'
         abs_error:
           type: number
-          description: Selisih mutlak hasil dekripsi dan pembanding.
+          description: 'Absolute difference between the decrypted result and the reference.'
         request_json:
-          description: Request ke server, dipendekkan.
+          description: 'Request to the server, shortened.'
     TransactionItem:
       type: object
       additionalProperties: false
@@ -1326,56 +1315,56 @@ components:
       properties:
         transaction_id:
           type: string
-          description: ID transaksi dari server.
+          description: 'Transaction ID from the server.'
           format: uuid
         created_at:
           type: string
-          description: Waktu dibuat.
+          description: 'Creation time.'
           format: date-time
         product_id:
           type: integer
-          description: ID produk hasil pemulihan.
+          description: 'Recovered product ID.'
         product_id_raw:
           type: string
-          description: Hasil dekripsi sebelum dibulatkan.
+          description: 'Decryption result before rounding.'
         product_id_valid:
           type: boolean
-          description: Dalam toleransi ID.
+          description: 'Within the ID tolerance.'
         product_code:
           type: string
-          description: Kosong jika ID tidak dikenal atau tidak valid.
+          description: 'Empty if the ID is unknown or invalid.'
         product_name:
           type: string
-          description: Kosong jika ID tidak dikenal atau tidak valid.
+          description: 'Empty if the ID is unknown or invalid.'
         quantity:
           type: integer
-          description: Jumlah hasil pemulihan.
+          description: 'Recovered quantity.'
         quantity_raw:
           type: string
-          description: Hasil dekripsi sebelum dibulatkan.
+          description: 'Decryption result before rounding.'
         quantity_valid:
           type: boolean
-          description: Dalam toleransi.
+          description: 'Within tolerance.'
         discount_id:
           type: integer
-          description: ID diskon hasil pemulihan.
+          description: 'Recovered discount ID.'
         discount_id_raw:
           type: string
-          description: Hasil dekripsi sebelum dibulatkan.
+          description: 'Decryption result before rounding.'
         discount_id_valid:
           type: boolean
-          description: Dalam toleransi ID.
+          description: 'Within the ID tolerance.'
         discount_code:
           type: string
-          description: Kosong jika tanpa diskon atau ID tidak valid.
+          description: 'Empty if there is no discount or the ID is invalid.'
         discount_name:
           type: string
-          description: Kosong jika ID tidak dikenal atau tidak valid.
+          description: 'Empty if the ID is unknown or invalid.'
         metadata_raw:
           type: array
           items:
             type: string
-          description: Tiga nilai metadata hasil dekripsi.
+          description: 'The three decrypted metadata values.'
         metadata_preview:
           $ref: '#/components/schemas/CiphertextPreview'
         bill:
@@ -1393,7 +1382,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TransactionItem'
-          description: Terlama dulu.
+          description: 'Oldest first.'
     Product:
       type: object
       additionalProperties: false
@@ -1405,16 +1394,16 @@ components:
       properties:
         id:
           type: integer
-          description: ID angka untuk metadata terenkripsi.
+          description: 'Numeric ID used in encrypted metadata.'
         code:
           type: string
-          description: Kode produk.
+          description: 'Product code.'
         name:
           type: string
-          description: Nama produk.
+          description: 'Product name.'
         price:
           type: number
-          description: Harga satuan dalam rupiah.
+          description: 'Unit price in rupiah.'
     Discount:
       type: object
       additionalProperties: false
@@ -1427,19 +1416,19 @@ components:
       properties:
         id:
           type: integer
-          description: ID angka untuk metadata terenkripsi.
+          description: 'Numeric ID used in encrypted metadata.'
         code:
           type: string
-          description: Kode diskon, kosong berarti tanpa diskon.
+          description: 'Discount code, empty means no discount.'
         name:
           type: string
-          description: Nama diskon.
+          description: 'Discount name.'
         percent:
           type: number
-          description: Persentase potongan (0 sampai 1).
+          description: 'Discount fraction (0 to 1).'
         fixed:
           type: number
-          description: Potongan tetap dalam rupiah.
+          description: 'Fixed cut in rupiah.'
     CatalogResponse:
       type: object
       additionalProperties: false
@@ -1451,12 +1440,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
-          description: Daftar produk.
+          description: 'Product list.'
         discounts:
           type: array
           items:
             $ref: '#/components/schemas/Discount'
-          description: Aturan diskon.
+          description: 'Discount rules.'
     ErrorBody:
       type: object
       additionalProperties: false
@@ -1466,10 +1455,10 @@ components:
       properties:
         code:
           type: string
-          description: Kode error.
+          description: 'Error code.'
         message:
           type: string
-          description: Penjelasan.
+          description: 'Explanation.'
     ErrorResponse:
       type: object
       additionalProperties: false
