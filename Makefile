@@ -1,4 +1,4 @@
-.PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench simd analyze dist clean fmt lint
+.PHONY: api-docs web build run-server run-client dev-web test scenarios accuracy bench simd analyze dist clean fmt lint
 export GOTOOLCHAIN := go1.27.4
 PYTHON ?= python3
 
@@ -28,7 +28,7 @@ dev-web: | .env
 test:
 	go test ./...
 
-e2e scenarios:
+scenarios:
 	go test -count=1 -tags e2e ./test/e2e/...
 
 accuracy:

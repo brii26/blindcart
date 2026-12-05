@@ -75,22 +75,6 @@ func (c *Catalog) Discount(code string) (Discount, error) {
 	return c.discounts[i], nil
 }
 
-func (c *Catalog) ProductByID(id int) (Product, bool) {
-	i := slices.IndexFunc(c.products, func(p Product) bool { return p.ID == id })
-	if i < 0 {
-		return Product{}, false
-	}
-	return c.products[i], true
-}
-
-func (c *Catalog) DiscountByID(id int) (Discount, bool) {
-	i := slices.IndexFunc(c.discounts, func(d Discount) bool { return d.ID == id })
-	if i < 0 {
-		return Discount{}, false
-	}
-	return c.discounts[i], true
-}
-
 // BillInput rejects a discount whose fixed part could make the bill of one unit negative.
 func (c *Catalog) BillInput(p Product, d Discount) (BillInput, error) {
 	in := BillInput{Price: p.Price, DiscountFactor: 1 - d.Percent, FixedDiscount: d.Fixed}

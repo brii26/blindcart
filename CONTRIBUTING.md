@@ -41,8 +41,6 @@ Use `StartEnv`, the restart helpers, and `Record` for additional scenarios.
 `SnapshotDB` returns a hash and an error so a failed snapshot cannot be mistaken
 for an unchanged database. The client key directory and server URL are passed
 through `BLINDCART_KEYS_DIR` and `BLINDCART_SERVER_URL` for the local service to use.
-The current client stub serves only its health endpoint.
 
-`LoadFixture` reads artifacts under `test/fixtures/keys/`. Populate that directory
-with the dedicated test artifacts when they become available. Financial and ID
+`LoadFixture` reads the test-only keys under `test/fixtures/keys/`. Financial and ID
 tolerances are defined in `test/e2e/tolerance.go`.

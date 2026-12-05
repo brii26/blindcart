@@ -77,18 +77,6 @@ func TestLookups(t *testing.T) {
 	if d, err := c.Discount(""); err != nil || d.ID != NoDiscountID {
 		t.Errorf("empty code = %+v, %v", d, err)
 	}
-	if p, ok := c.ProductByID(3); !ok || p.Code != "P003" {
-		t.Errorf("product 3 = %+v, %v", p, ok)
-	}
-	if d, ok := c.DiscountByID(3); !ok || d.Code != "COMBO" {
-		t.Errorf("discount 3 = %+v, %v", d, ok)
-	}
-	if _, ok := c.ProductByID(99); ok {
-		t.Error("unknown product id was found")
-	}
-	if _, ok := c.DiscountByID(99); ok {
-		t.Error("unknown discount id was found")
-	}
 }
 
 func TestFixedDiscountLargerThanPrice(t *testing.T) {

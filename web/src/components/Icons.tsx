@@ -43,16 +43,6 @@ export function KeyIcon(props: IconProps) {
   )
 }
 
-export function WalletIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-      <path d="M16 12h5" />
-      <circle cx="16.5" cy="12" r="1" fill="currentColor" />
-    </IconBase>
-  )
-}
-
 export function CartIcon(props: IconProps) {
   return (
     <IconBase {...props}>
