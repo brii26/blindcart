@@ -1,0 +1,51 @@
+{
+  "profiles": [
+    {
+      "profile": "P1",
+      "control_rlk_a": {
+        "mul_decoded": 25000.00032736893,
+        "mul_ref": 25000,
+        "mul_e_abs": 0.00032736892899265513,
+        "bill_decoded": 21999.999230397592,
+        "bill_ref": 22000,
+        "bill_e_abs": 0.0007696024076722097
+      },
+      "wrong_rlk_b": {
+        "mul_decoded": 3.0987641321211114e+21,
+        "mul_ref": 25000,
+        "mul_e_abs": 3.0987641321211114e+21,
+        "bill_decoded": -318292832.20939803,
+        "bill_ref": 22000,
+        "bill_e_abs": 318314832.20939803
+      },
+      "cross_profile_unmarshal_error": "fhe: invalid key: relinearization key size mismatch",
+      "cross_profile_eval_behavior": "panic: level cannot be larger than max level",
+      "server_accepts_format_valid_wrong_rlk": true,
+      "conclusion": "Lattigo evaluates with rlk_B without error and yields corrupted numbers under sk_A; the server cannot cryptographically verify that a format-valid relinearization key belongs to the same keypair as pk."
+    },
+    {
+      "profile": "P2",
+      "control_rlk_a": {
+        "mul_decoded": 25000.000843703154,
+        "mul_ref": 25000,
+        "mul_e_abs": 0.0008437031538051087,
+        "bill_decoded": 21999.999299756702,
+        "bill_ref": 22000,
+        "bill_e_abs": 0.0007002432976150885
+      },
+      "wrong_rlk_b": {
+        "mul_decoded": -7.496196079088434e+32,
+        "mul_ref": 25000,
+        "mul_e_abs": 7.496196079088434e+32,
+        "bill_decoded": 6.522802037243811e+21,
+        "bill_ref": 22000,
+        "bill_e_abs": 6.522802037243811e+21
+      },
+      "cross_profile_unmarshal_error": "fhe: invalid key: relinearization key size mismatch",
+      "cross_profile_eval_behavior": "no error; bill_decoded=2.61004e+21 (e_abs=2.610038e+21)",
+      "server_accepts_format_valid_wrong_rlk": true,
+      "conclusion": "Lattigo evaluates with rlk_B without error and yields corrupted numbers under sk_A; the server cannot cryptographically verify that a format-valid relinearization key belongs to the same keypair as pk."
+    }
+  ],
+  "scenario": "U09"
+}

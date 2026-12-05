@@ -1,0 +1,67 @@
+{
+  "ID": "U03",
+  "Category": "User isolation",
+  "Profile": "P1,P2",
+  "Inputs": {
+    "alice": {
+      "topup": "100000",
+      "transact": "P001 qty 2 COMBO"
+    },
+    "alice2": {
+      "cross_key_topup_with_bob_pk": "5000",
+      "topup": "100000"
+    },
+    "bob": {
+      "topup": "5000",
+      "transact": "P002 qty 3 HEMAT10"
+    }
+  },
+  "Steps": [
+    "Activate alice and bob with distinct keys and execute separate transactions",
+    "Verify balances and histories are isolated",
+    "Fetch alice encrypted balance and attempt decryption with bob sk",
+    "Send cross-key topup encrypted with bob pk to alice2 and observe corruption"
+  ],
+  "Expected": "Accounts remain isolated, bob sk cannot recover alice balance, and cross-key topup is accepted by format check then corrupts alice2 balance",
+  "Actual": {
+    "P1": {
+      "alice_bill_raw": "21999.999923210002",
+      "alice_true_balance_raw": "78000.000076751661",
+      "bob_bill_raw": "21599.999703760648",
+      "bob_true_balance_raw": "-16599.999703706242",
+      "conclusion": "Lattigo DecryptScalar returns garbage without error when using another user's sk; server accepts format-valid ciphertexts encrypted under another user's pk, corrupting the recipient's balance.",
+      "cross_key_topup": {
+        "corrupted_balance_raw": "4.0301952253467826e+33",
+        "expected_if_same_key": "105000",
+        "server_status": 200
+      },
+      "integrity_finding": "CKKS ensures confidentiality against other users' secret keys but does not authenticate key ownership or ciphertext integrity.",
+      "wrong_key_attempt": {
+        "decrypted_raw": "-165820983.08350018",
+        "diff_from_alice_true": 165898983.08350018,
+        "error": null
+      }
+    },
+    "P2": {
+      "alice_bill_raw": "21999.9997505547",
+      "alice_true_balance_raw": "78000.000249460747",
+      "bob_bill_raw": "21599.999975225437",
+      "bob_true_balance_raw": "-16599.999975225004",
+      "conclusion": "Lattigo DecryptScalar returns garbage without error when using another user's sk; server accepts format-valid ciphertexts encrypted under another user's pk, corrupting the recipient's balance.",
+      "cross_key_topup": {
+        "corrupted_balance_raw": "-2.6048280523561236e+46",
+        "expected_if_same_key": "105000",
+        "server_status": 200
+      },
+      "integrity_finding": "CKKS ensures confidentiality against other users' secret keys but does not authenticate key ownership or ciphertext integrity.",
+      "wrong_key_attempt": {
+        "decrypted_raw": "-4.9865794105035902e+20",
+        "diff_from_alice_true": 498657941050359100000,
+        "error": null
+      }
+    }
+  },
+  "Pass": true,
+  "Started": "2026-12-06T02:30:15.348285803+07:00",
+  "Finished": "2026-12-06T02:30:23.577624706+07:00"
+}

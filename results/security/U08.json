@@ -1,0 +1,198 @@
+{
+  "ID": "U08",
+  "Category": "Invalid payload and ciphertext",
+  "Profile": "P1",
+  "Inputs": {
+    "accounts": [
+      "alice",
+      "u08_tamper",
+      "u08_replay"
+    ],
+    "part_b": {
+      "initial_topup": 100000,
+      "modified_topup": 50000
+    }
+  },
+  "Steps": [
+    "Activate alice, u08_tamper and u08_replay",
+    "Part A: send each invalid request and compare database snapshots",
+    "Part B: top up with a modified ciphertext that still loads, then decrypt the balance",
+    "Part B: replay an old balance ciphertext as the top-up amount, then decrypt the balance"
+  ],
+  "Expected": "Part A returns the documented 400 or 413 code without changing the database; part B is recorded as observed",
+  "Actual": {
+    "conclusion": "Format validation rejects payloads that cannot be loaded or have the wrong level, scale or parameters. It is not manipulation detection: CKKS ciphertexts carry no authentication. Part B records how a modified and a replayed ciphertext were treated.",
+    "part_a": [
+      {
+        "case": "A1",
+        "name": "broken JSON",
+        "status": 400,
+        "code": "INVALID_JSON",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A2",
+        "name": "wrong field type",
+        "status": 400,
+        "code": "INVALID_JSON",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A3",
+        "name": "extra field",
+        "status": 400,
+        "code": "INVALID_JSON",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A4",
+        "name": "missing amount",
+        "status": 400,
+        "code": "INVALID_JSON",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A5",
+        "name": "not Base64",
+        "status": 400,
+        "code": "INVALID_BASE64",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A6a",
+        "name": "URL-safe Base64",
+        "status": 400,
+        "code": "INVALID_BASE64",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A6b",
+        "name": "wrong padding",
+        "status": 400,
+        "code": "INVALID_BASE64",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A7",
+        "name": "100 random bytes",
+        "status": 400,
+        "code": "INVALID_CIPHERTEXT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A8",
+        "name": "truncated ciphertext",
+        "status": 400,
+        "code": "INVALID_CIPHERTEXT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A9",
+        "name": "P2 ciphertext for a P1 account",
+        "status": 400,
+        "code": "INVALID_CIPHERTEXT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A10",
+        "name": "level below MaxLevel",
+        "status": 400,
+        "code": "INVALID_CIPHERTEXT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A11",
+        "name": "broken quantity",
+        "status": 400,
+        "code": "INVALID_CIPHERTEXT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A12",
+        "name": "unknown product",
+        "status": 400,
+        "code": "UNKNOWN_PRODUCT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A13",
+        "name": "unknown discount",
+        "status": 400,
+        "code": "UNKNOWN_DISCOUNT",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A14",
+        "name": "random public key",
+        "status": 400,
+        "code": "INVALID_KEY",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A15",
+        "name": "parameters not allowed",
+        "status": 400,
+        "code": "UNSUPPORTED_PARAMS",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A16",
+        "name": "invalid user ID",
+        "status": 400,
+        "code": "INVALID_FIELD",
+        "database_unchanged": true,
+        "pass": true
+      },
+      {
+        "case": "A17",
+        "name": "body above the limit",
+        "status": 413,
+        "code": "PAYLOAD_TOO_LARGE",
+        "database_unchanged": true,
+        "pass": true
+      }
+    ],
+    "part_b_modified": {
+      "absolute_difference": 1.1019034076012672e+34,
+      "balance_after": 1.1019034076012672e+34,
+      "balance_before": 100000.00000004368,
+      "ciphertext_bytes": 786782,
+      "database_changed": true,
+      "modified_byte_offsets": [
+        786774,
+        786766,
+        786758,
+        786750
+      ],
+      "reference": 150000,
+      "status": 200
+    },
+    "part_b_replay": {
+      "absolute_difference": 99999.99999999566,
+      "balance_after": 199999.99999999566,
+      "balance_before": 99999.99999999783,
+      "database_changed": true,
+      "reference_without_replay": 100000,
+      "status": 200
+    }
+  },
+  "Pass": true,
+  "Started": "2026-12-06T02:30:25.510886538+07:00",
+  "Finished": "2026-12-06T02:30:27.894136904+07:00"
+}
