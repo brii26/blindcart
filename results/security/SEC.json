@@ -1,0 +1,107 @@
+{
+  "ID": "SEC",
+  "Category": "Security observations",
+  "Profile": "P1,P2",
+  "Inputs": {
+    "dishonest_client": "topup 100000, then quantity ciphertexts -2 and 0 (POTONG500), both with metadata [1, 5, 0]",
+    "local_client": "export and overwrite keys with a foreign Host or Origin header",
+    "replay": "send the same 1000 topup request twice",
+    "rollback": "topup 100000, buy P001 qty 2, restore the earlier balance in the database"
+  },
+  "Steps": [
+    "Replay one topup request against the server",
+    "Roll a balance back directly in the server database",
+    "Send negative and zero quantities that disagree with the metadata",
+    "Call the local client with headers of another website"
+  ],
+  "Expected": "Observations are recorded as they happen; none of these has a defence yet",
+  "Actual": {
+    "P1": {
+      "dishonest_client": {
+        "negative_quantity": {
+          "balance_raw": "124999.9999291272",
+          "bill_raw": "-24999.999929121244",
+          "discount_code": "",
+          "quantity_metadata": 5,
+          "quantity_sent": -2,
+          "quantity_shown_in_history": 5,
+          "server_status": 201
+        },
+        "zero_quantity": {
+          "balance_raw": "125500.00025498604",
+          "bill_raw": "-500.00032585884742",
+          "discount_code": "POTONG500",
+          "quantity_metadata": 5,
+          "quantity_sent": 0,
+          "quantity_shown_in_history": 5,
+          "server_status": 201
+        }
+      },
+      "local_client": {
+        "cors_allow_origin_header": "",
+        "foreign_host_export_bytes": 524336,
+        "foreign_host_export_status": 200,
+        "foreign_origin_import": 201,
+        "victim_secret_key_replaced": true
+      },
+      "replay": {
+        "balance_raw": "1999.9999999993242",
+        "intended_amount": "1000",
+        "server_status": [
+          200,
+          200
+        ]
+      },
+      "rollback": {
+        "balance_after_purchase_raw": "75000.000255855528",
+        "balance_after_rollback_raw": "100000.00000003254",
+        "history_count": 1
+      }
+    },
+    "P2": {
+      "dishonest_client": {
+        "negative_quantity": {
+          "balance_raw": "124999.99996697638",
+          "bill_raw": "-24999.999966972959",
+          "discount_code": "",
+          "quantity_metadata": 5,
+          "quantity_sent": -2,
+          "quantity_shown_in_history": 5,
+          "server_status": 201
+        },
+        "zero_quantity": {
+          "balance_raw": "125499.99996699265",
+          "bill_raw": "-500.00000001627677",
+          "discount_code": "POTONG500",
+          "quantity_metadata": 5,
+          "quantity_sent": 0,
+          "quantity_shown_in_history": 5,
+          "server_status": 201
+        }
+      },
+      "local_client": {
+        "cors_allow_origin_header": "",
+        "foreign_host_export_bytes": 1572928,
+        "foreign_host_export_status": 200,
+        "foreign_origin_import": 201,
+        "victim_secret_key_replaced": true
+      },
+      "replay": {
+        "balance_raw": "2000.0000000009143",
+        "intended_amount": "1000",
+        "server_status": [
+          200,
+          200
+        ]
+      },
+      "rollback": {
+        "balance_after_purchase_raw": "74999.999501799248",
+        "balance_after_rollback_raw": "100000.00000003667",
+        "history_count": 1
+      }
+    }
+  },
+  "Pass": true,
+  "Started": "2026-12-06T02:31:18.17398113+07:00",
+  "Finished": "2026-12-06T02:31:27.445032802+07:00"
+}
