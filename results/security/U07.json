@@ -1,0 +1,281 @@
+{
+  "profiles": [
+    {
+      "profile": "P1",
+      "max_level": 2,
+      "rescaled": [
+        {
+          "variation": "rescaled",
+          "step": 1,
+          "level_before": 2,
+          "level_after": 1,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 2.2499999985948023,
+          "ref": 2.25,
+          "e_abs": 1.4051977359486045e-9,
+          "e_rel": 6.245323270882687e-10
+        },
+        {
+          "variation": "rescaled",
+          "step": 2,
+          "level_before": 1,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 3.3750000038619845,
+          "ref": 3.375,
+          "e_abs": 3.861984509967442e-9,
+          "e_rel": 1.1442917066570198e-9
+        },
+        {
+          "variation": "rescaled",
+          "step": 3,
+          "level_before": 0,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 0,
+          "decoded": 0,
+          "ref": 5.0625,
+          "e_abs": 0,
+          "e_rel": 0,
+          "error": "fhe: ciphertext level too low for rescale: level 0"
+        }
+      ],
+      "unrescaled": [
+        {
+          "variation": "unrescaled",
+          "step": 1,
+          "level_before": 2,
+          "level_after": 2,
+          "log2_scale_before": 36,
+          "log2_scale_after": 72,
+          "decoded": 2.249999917993202,
+          "ref": 2.25,
+          "e_abs": 8.200679779690745e-8,
+          "e_rel": 3.644746568751442e-8
+        },
+        {
+          "variation": "unrescaled",
+          "step": 2,
+          "level_before": 2,
+          "level_after": 2,
+          "log2_scale_before": 72,
+          "log2_scale_after": 108,
+          "decoded": 3.3749999835139155,
+          "ref": 3.375,
+          "e_abs": 1.648608449755784e-8,
+          "e_rel": 4.884765777054175e-9
+        },
+        {
+          "variation": "unrescaled",
+          "step": 3,
+          "level_before": 2,
+          "level_after": 2,
+          "log2_scale_before": 108,
+          "log2_scale_after": 144,
+          "decoded": 5.062499680734099,
+          "ref": 5.0625,
+          "e_abs": 3.1926590082775874e-7,
+          "e_rel": 6.306486929931037e-8
+        },
+        {
+          "variation": "unrescaled",
+          "step": 4,
+          "level_before": 2,
+          "level_after": 2,
+          "log2_scale_before": 144,
+          "log2_scale_after": 180,
+          "decoded": 6.322738732399161e-10,
+          "ref": 7.59375,
+          "e_abs": 7.593749999367726,
+          "e_rel": 0.9999999999167376
+        }
+      ],
+      "bill_plus_extra": [
+        {
+          "variation": "bill_plus_extra",
+          "step": 0,
+          "level_before": 2,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 21999.999462282165,
+          "ref": 22000,
+          "e_abs": 0.0005377178349590395,
+          "e_rel": 2.444171977086543e-8
+        },
+        {
+          "variation": "bill_plus_extra",
+          "step": 1,
+          "level_before": 0,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 0,
+          "decoded": 0,
+          "ref": 33000,
+          "e_abs": 0,
+          "e_rel": 0,
+          "error": "fhe: ciphertext level too low for rescale: level 0"
+        }
+      ]
+    },
+    {
+      "profile": "P2",
+      "max_level": 3,
+      "rescaled": [
+        {
+          "variation": "rescaled",
+          "step": 1,
+          "level_before": 3,
+          "level_after": 2,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 2.2499999407301536,
+          "ref": 2.25,
+          "e_abs": 5.926984636417387e-8,
+          "e_rel": 2.6342153939632833e-8
+        },
+        {
+          "variation": "rescaled",
+          "step": 2,
+          "level_before": 2,
+          "level_after": 1,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 3.3750002019400105,
+          "ref": 3.375,
+          "e_abs": 2.0194001049134158e-7,
+          "e_rel": 5.983407718261973e-8
+        },
+        {
+          "variation": "rescaled",
+          "step": 3,
+          "level_before": 1,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 5.06250023621819,
+          "ref": 5.0625,
+          "e_abs": 2.3621818989738586e-7,
+          "e_rel": 4.666038318960708e-8
+        },
+        {
+          "variation": "rescaled",
+          "step": 4,
+          "level_before": 0,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 0,
+          "decoded": 0,
+          "ref": 7.59375,
+          "e_abs": 0,
+          "e_rel": 0,
+          "error": "fhe: ciphertext level too low for rescale: level 0"
+        }
+      ],
+      "unrescaled": [
+        {
+          "variation": "unrescaled",
+          "step": 1,
+          "level_before": 3,
+          "level_after": 3,
+          "log2_scale_before": 36,
+          "log2_scale_after": 72,
+          "decoded": 2.249999665068955,
+          "ref": 2.25,
+          "e_abs": 3.349310451206122e-7,
+          "e_rel": 1.4885824227582765e-7
+        },
+        {
+          "variation": "unrescaled",
+          "step": 2,
+          "level_before": 3,
+          "level_after": 3,
+          "log2_scale_before": 72,
+          "log2_scale_after": 108,
+          "decoded": 3.374999749049234,
+          "ref": 3.375,
+          "e_abs": 2.5095076594539023e-7,
+          "e_rel": 7.435578250233785e-8
+        },
+        {
+          "variation": "unrescaled",
+          "step": 3,
+          "level_before": 3,
+          "level_after": 3,
+          "log2_scale_before": 108,
+          "log2_scale_after": 144,
+          "decoded": 5.062499844834434,
+          "ref": 5.0625,
+          "e_abs": 1.5516556572947593e-7,
+          "e_rel": 3.064998829224216e-8
+        },
+        {
+          "variation": "unrescaled",
+          "step": 4,
+          "level_before": 3,
+          "level_after": 3,
+          "log2_scale_before": 144,
+          "log2_scale_after": 180,
+          "decoded": 7.593749858515617,
+          "ref": 7.59375,
+          "e_abs": 1.4148438332028945e-7,
+          "e_rel": 1.863168833847433e-8
+        },
+        {
+          "variation": "unrescaled",
+          "step": 5,
+          "level_before": 3,
+          "level_after": 3,
+          "log2_scale_before": 180,
+          "log2_scale_after": 216,
+          "decoded": -7.544256906110501e-9,
+          "ref": 11.390625,
+          "e_abs": 11.390625007544257,
+          "e_rel": 1.0000000006623215
+        }
+      ],
+      "bill_plus_extra": [
+        {
+          "variation": "bill_plus_extra",
+          "step": 0,
+          "level_before": 3,
+          "level_after": 1,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 22000.000651702594,
+          "ref": 22000,
+          "e_abs": 0.0006517025940411258,
+          "e_rel": 2.962284518368754e-8
+        },
+        {
+          "variation": "bill_plus_extra",
+          "step": 1,
+          "level_before": 1,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 36,
+          "decoded": 33000.00098754476,
+          "ref": 33000,
+          "e_abs": 0.0009875447576632723,
+          "e_rel": 2.992559871706886e-8
+        },
+        {
+          "variation": "bill_plus_extra",
+          "step": 2,
+          "level_before": 0,
+          "level_after": 0,
+          "log2_scale_before": 36,
+          "log2_scale_after": 0,
+          "decoded": 0,
+          "ref": 49500,
+          "e_abs": 0,
+          "e_rel": 0,
+          "error": "fhe: ciphertext level too low for rescale: level 0"
+        }
+      ]
+    }
+  ],
+  "scenario": "U07"
+}

@@ -1,0 +1,44 @@
+{
+  "ID": "U06",
+  "Category": "Insufficient balance",
+  "Profile": "P1,P2",
+  "Inputs": {
+    "initial_topup": "10000",
+    "recovery_topup": "20000",
+    "transact": "P001 qty 2 no discount"
+  },
+  "Steps": [
+    "Activate and topup 10000",
+    "Transact P001 qty 2 (bill 25000 \u003e balance 10000)",
+    "Verify negative balance (-15000) flagged by client on transact and CheckBalance",
+    "Topup 20000 and verify positive balance (~5000) and history count 1"
+  ],
+  "Expected": "Server subtracts without balance check; client detects negative=true around -15000 then clears flag after recovery topup",
+  "Actual": {
+    "P1": {
+      "bill_raw": "25000.000375825257",
+      "check_balance_raw": "-15000.000375882722",
+      "check_negative": true,
+      "history_count": 1,
+      "overdraw_balance_raw": "-15000.000375882722",
+      "overdraw_negative": true,
+      "recovered_balance_raw": "4999.9996240969558",
+      "recovered_negative": false,
+      "user_id": "u06_p1"
+    },
+    "P2": {
+      "bill_raw": "24999.999862797638",
+      "check_balance_raw": "-14999.999862793407",
+      "check_negative": true,
+      "history_count": 1,
+      "overdraw_balance_raw": "-14999.999862793407",
+      "overdraw_negative": true,
+      "recovered_balance_raw": "5000.0001371676317",
+      "recovered_negative": false,
+      "user_id": "u06_p2"
+    }
+  },
+  "Pass": true,
+  "Started": "2026-12-06T02:30:23.586012378+07:00",
+  "Finished": "2026-12-06T02:30:25.510446121+07:00"
+}
