@@ -30,7 +30,10 @@ test:
 e2e scenarios:
 	go test -count=1 -tags e2e ./test/e2e/...
 
-accuracy bench analyze:
+accuracy:
+	go run ./cmd/bench accuracy --profile all
+
+bench analyze:
 	@echo "TODO: $@ is not implemented yet"
 
 dist:

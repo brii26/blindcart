@@ -1,0 +1,16 @@
+{
+  "name": "S1",
+  "description": "10 integer topups",
+  "ops": [
+    { "op": "topup", "amount": "10000" },
+    { "op": "topup", "amount": "25000" },
+    { "op": "topup", "amount": "50000" },
+    { "op": "topup", "amount": "15000" },
+    { "op": "topup", "amount": "100000" },
+    { "op": "topup", "amount": "5000" },
+    { "op": "topup", "amount": "75000" },
+    { "op": "topup", "amount": "20000" },
+    { "op": "topup", "amount": "120000" },
+    { "op": "topup", "amount": "45000" }
+  ]
+}

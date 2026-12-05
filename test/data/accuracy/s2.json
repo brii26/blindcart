@@ -1,0 +1,16 @@
+{
+  "name": "S2",
+  "description": "10 two-decimal topups",
+  "ops": [
+    { "op": "topup", "amount": "1234.56" },
+    { "op": "topup", "amount": "500.25" },
+    { "op": "topup", "amount": "9876.54" },
+    { "op": "topup", "amount": "12500.75" },
+    { "op": "topup", "amount": "333.33" },
+    { "op": "topup", "amount": "45678.90" },
+    { "op": "topup", "amount": "99.99" },
+    { "op": "topup", "amount": "25000.05" },
+    { "op": "topup", "amount": "750.10" },
+    { "op": "topup", "amount": "100000.42" }
+  ]
+}
