@@ -192,7 +192,7 @@ export function BalancePage() {
               {currentBalance ? (
                 <CiphertextPreview
                   label="Ciphertext Saldo di Server"
-                  wireBadge="GET /api/v1/accounts/:id/balance"
+                  wireBadge="GET /api/v1/balance/{user_id}"
                   decrypted={currentBalance}
                   decryptedLabel="Saldo Terdekripsi"
                 />

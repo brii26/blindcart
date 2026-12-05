@@ -34,8 +34,8 @@ import { cn } from '../lib/cn'
 import { formatBytes, formatError, validateUserId } from '../lib/format'
 
 const PROFILE_HINTS: Record<string, string> = {
-  P1: 'P1 — LogN=13 (ringan, cepat)',
-  P2: 'P2 — LogN=14 (keamanan 128-bit)',
+  P1: 'P1 — LogN=14 (default, lebih cepat)',
+  P2: 'P2 — LogN=15 (satu level perkalian tambahan)',
 }
 
 const EXPORT_ITEMS: Array<{
@@ -350,7 +350,7 @@ export function AccountPage() {
                 </Alert>
                 <CiphertextPreview
                   label="Ciphertext Saldo Awal"
-                  wireBadge="POST /api/v1/accounts/activate • balance"
+                  wireBadge="POST /api/v1/activate • balance"
                   decrypted={activateResult.balance}
                   decryptedLabel="Saldo Awal Terdekripsi"
                 />
