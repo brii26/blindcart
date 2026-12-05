@@ -1,5 +1,6 @@
 .PHONY: api-docs web build run-server run-client dev-web test e2e scenarios accuracy bench simd analyze dist clean fmt lint
 export GOTOOLCHAIN := go1.27.4
+PYTHON ?= python3
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
@@ -40,7 +41,7 @@ simd:
 	go run ./cmd/bench simd --profile all --runs 30 --warmup 5
 
 analyze:
-	@echo "TODO: $@ is not implemented yet"
+	$(PYTHON) scripts/analysis/analyze.py
 
 dist:
 	go run ./scripts/dist -version "$(VERSION)" -out dist
