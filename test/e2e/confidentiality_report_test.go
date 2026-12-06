@@ -108,7 +108,7 @@ func (r auditReport) write(results string) error {
 	for _, route := range auditRoutes {
 		fmt.Fprintf(&md, "| `%s` | %s |\n", route.route, route.returns)
 	}
-	md.WriteString("\n`POST /api/v1/bills/batch` tidak ikut alur traffic karena klien belum mendukungnya; yang diperiksa hanya route dan kodenya.\n")
+	md.WriteString("\n`POST /api/v1/bills/batch` tidak ikut alur traffic audit ini, yang hanya menjalankan lima layanan wajib. Yang diperiksa hanya route dan kodenya.\n")
 
 	first := func(route string) (auditExchange, bool) {
 		i := slices.IndexFunc(r.exchanges, func(x auditExchange) bool {
