@@ -44,7 +44,7 @@ Tidak ada route yang menerima ciphertext lalu mengembalikan plaintext.
 | `POST /api/v1/topup` | ciphertext saldo |
 | `POST /api/v1/transact` | ciphertext tagihan dan saldo |
 
-`POST /api/v1/bills/batch` tidak ikut alur traffic karena klien belum mendukungnya; yang diperiksa hanya route dan kodenya.
+`POST /api/v1/bills/batch` tidak ikut alur traffic audit ini, yang hanya menjalankan lima layanan wajib. Yang diperiksa hanya route dan kodenya.
 
 ## Data sensitif dan data terbuka
 
