@@ -1,5 +1,5 @@
 <div align="center">
-   <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:1F6FEB,100:0B2A5B&text=blindcart&fontColor=FFFFFF&fontSize=62&desc=IF4020%20Cryptography%20Assignment%204&descAlignY=76&descSize=17&descColor=C9D8F5" />
+   <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=260&color=0:1F6FEB,100:0B2A5B&text=blindcart&fontColor=FFFFFF&fontSize=62&desc=IF4020%20Cryptography&descAlignY=76&descSize=17&descColor=C9D8F5" />
 </div>
 
 <div align="center">
@@ -31,6 +31,8 @@ Main features:
   Many bills are computed in one ciphertext, one slot per item.
 - **API documentation (bonus)**
   OpenAPI definitions hosted with Swagger UI on GitHub Pages: https://brii26.github.io/blindcart/
+- **Demo video (bonus)**
+  Walkthrough of the program, CKKS parameters, the five services and the main test results: https://www.youtube.com/watch?v=s-xxzQgric4
 
 ---
 
@@ -444,6 +446,7 @@ blindcart/
 ## Documentation
 
 - API docs: https://brii26.github.io/blindcart/
+- Demo video: https://www.youtube.com/watch?v=s-xxzQgric4
 - CKKS design: [`docs/ckks.md`](docs/ckks.md)
 - Security analysis: [`docs/security.md`](docs/security.md)
 - Storage: [`docs/storage.md`](docs/storage.md)
